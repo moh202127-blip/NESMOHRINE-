@@ -23,3 +23,8 @@ flutter_launcher_icons:
   image_path: "app_icon.png"
   adaptive_icon_background: "#0A3622"
   adaptive_icon_foreground: "app_icon.png"
+
+
+flutter:
+  uses-material-design: true
+  
