@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 void main() {
   runApp(const MushafWarshApp());
@@ -223,10 +226,29 @@ class _MushafScreenState extends State<MushafScreen> {
     402, 422, 442, 462, 482, 502, 522, 542, 562, 582
   ];
 
-  final List<Map<String, String>> _reciters = [
-    {'name': 'ياسين الجزائري', 'host': 'server11.mp3quran.net', 'path': 'yassin'},
-    {'name': 'العيون الكوشي', 'host': 'server11.mp3quran.net', 'path': 'koshi'},
-    {'name': 'عمر القزابري', 'host': 'server9.mp3quran.net', 'path': 'kazabri'},
+    final List<Map<String, String>> _reciters = [
+    {'name': 'ياسين الجزائري (ورش)', 'host': 'server11.mp3quran.net', 'path': '/yassin/'},
+    {'name': 'عمر القزابري (ورش)', 'host': 'server9.mp3quran.net', 'path': '/kazabri/'},
+    {'name': 'العيون الكوشي (ورش)', 'host': 'server11.mp3quran.net', 'path': '/koshi/'},
+    {'name': 'عبد الباسط عبد الصمد (ورش)', 'host': 'server7.mp3quran.net', 'path': '/basit/warsh/'},
+    {'name': 'رشيد بلعالية (ورش)', 'host': 'server11.mp3quran.net', 'path': '/blalya/'},
+    {'name': 'إبراهيم الدوسري (ورش)', 'host': 'server10.mp3quran.net', 'path': '/ibrahim_dosri_warsh/'},
+    {'name': 'مشاري راشد العفاسي', 'host': 'server8.mp3quran.net', 'path': '/afs/'},
+    {'name': 'ماهر المعيقلي', 'host': 'server12.mp3quran.net', 'path': '/maher/'},
+    {'name': 'عبد الرحمن السديس', 'host': 'server11.mp3quran.net', 'path': '/sds/'},
+    {'name': 'سعد الغامدي', 'host': 'server7.mp3quran.net', 'path': '/s_gmd/'},
+    {'name': 'ياسر الدوسري', 'host': 'server11.mp3quran.net', 'path': '/yasser/'},
+    {'name': 'ناصر القطامي', 'host': 'server6.mp3quran.net', 'path': '/qtm/'},
+    {'name': 'فارس عباد', 'host': 'server8.mp3quran.net', 'path': '/frs_a/'},
+    {'name': 'أحمد العجمي', 'host': 'server10.mp3quran.net', 'path': '/ajm/'},
+    {'name': 'إدريس أبكر', 'host': 'server6.mp3quran.net', 'path': '/abkr/'},
+    {'name': 'سعود الشريم', 'host': 'server7.mp3quran.net', 'path': '/shur/'},
+    {'name': 'محمد صديق المنشاوي', 'host': 'server10.mp3quran.net', 'path': '/minsh/'},
+    {'name': 'محمود خليل الحصري', 'host': 'server13.mp3quran.net', 'path': '/husr/'},
+    {'name': 'هزاع البلوشي', 'host': 'server11.mp3quran.net', 'path': '/hazza/'},
+    {'name': 'إسلام صبحي', 'host': 'server14.mp3quran.net', 'path': '/islam/Rewayat-Hafs-A-n-Assem/'},
+  ];
+
   ];
 
   @override
@@ -301,15 +323,51 @@ class _MushafScreenState extends State<MushafScreen> {
     return juz;
   }
 
-  String _getMushafPageUrl(int pageNumber) {
-    String p = pageNumber.toString().padLeft(3, '0');
-    return Uri.https('raw.githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
+    Future<File> _getOfflinePageFile(int pageNumber) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/mushaf_page_$pageNumber.png');
+    if (await file.exists()) {
+      return file;
+    }
+    final url = Uri.parse(_getMushafPageUrl(pageNumber));
+    final response = await http.get(url);
+    if (response.statusCode == 200) {
+      await file.writeAsBytes(response.bodyBytes);
+    }
+    return file;
   }
 
-  Future<void> _toggleAudio() async {
+  }
+
+    Future<void> _toggleAudio() async {
     if (_isPlaying) {
       await _audioPlayer.stop();
       return;
+    }
+    final surahNum = _getCurrentSurah()['num'].toString().padLeft(3, '0');
+    final reciter = _reciters[_selectedReciterIndex];
+    final dir = await getApplicationDocumentsDirectory();
+    final localFile = File('${dir.path}/reciter_${_selectedReciterIndex}_$surahNum.mp3');
+
+    if (await localFile.exists()) {
+      // التشغيل مباشرة من الهاتف بدون إنترنت
+      await _audioPlayer.play(DeviceFileSource(localFile.path));
+    } else {
+      // التحميل لأول مرة وحفظه في الهاتف ثم التشغيل
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('جاري تحميل السورة للاستماع بدون نت...'), duration: Duration(seconds: 2)),
+        );
+      }
+      final url = Uri.https(reciter['host']!, '${reciter['path']}$surahNum.mp3');
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        await localFile.writeAsBytes(response.bodyBytes);
+        await _audioPlayer.play(DeviceFileSource(localFile.path));
+      }
+    }
+  }
+
     }
     final surahNum = _getCurrentSurah()['num'].toString().padLeft(3, '0');
     final reciter = _reciters[_selectedReciterIndex];
@@ -440,21 +498,21 @@ class _MushafScreenState extends State<MushafScreen> {
                 final prefs = await SharedPreferences.getInstance();
                 await prefs.setInt('last_page', index + 1);
               },
-              itemBuilder: (context, index) {
-                final pageNum = index + 1;
-                Widget pageImage = Image.network(
-                  _getMushafPageUrl(pageNum),
-                  fit: BoxFit.contain,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return const Center(
-                      child: CircularProgressIndicator(color: Color(0xFF1B5E20)),
-                    );
-                  },
-                  errorBuilder: (_, __, ___) => const Center(
-                    child: Text('تأكد من الاتصال بالإنترنت لتحميل الصفحة', style: TextStyle(color: Colors.grey)),
-                  ),
-                );
+              
+        itemBuilder: (context, index) {
+          final pageNum = index + 1;
+          Widget pageImage = FutureBuilder<File>(
+            future: _getOfflinePageFile(pageNum),
+            builder: (context, snapshot) {
+              if (snapshot.hasData && snapshot.data!.existsSync()) {
+                return Image.file(snapshot.data!, fit: BoxFit.contain);
+              }
+              if (snapshot.hasError) {
+                return const Center(child: Text('تأكد من الاتصال لتحميل الصفحة لأول مرة'));
+              }
+              return const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)));
+            },
+          );
 
                 if (_isNightMode) {
                   pageImage = ColorFiltered(
