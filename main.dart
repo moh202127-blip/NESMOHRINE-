@@ -367,13 +367,6 @@ class _MushafScreenState extends State<MushafScreen> {
       }
     }
 
-    }
-    final surahNum = _getCurrentSurah()['num'].toString().padLeft(3, '0');
-    final reciter = _reciters[_selectedReciterIndex];
-    final url = Uri.https(reciter['host']!, '/${reciter['path']}/$surahNum.mp3').toString();
-    await _audioPlayer.play(UrlSource(url));
-  }
-
   void _showSurahIndexDialog() {
     showModalBottomSheet(
       context: context,
