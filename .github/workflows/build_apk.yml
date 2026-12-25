@@ -63,6 +63,9 @@ jobs:
           EOF
 
           flutter pub get
+      - name: Generate App Icon
+        run: dart run flutter_launcher_icons
+
           flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
