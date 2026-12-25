@@ -42,20 +42,23 @@ class _QuranHomePageState extends State<QuranHomePage> {
   bool _isPlaying = false;
   bool _isLoadingAudio = false;
   bool _isLoadingText = false;
-  List<dynamic> _ayahs = [];
+  List<Map<String, dynamic>> _ayahs = [];
 
   final List<Map<String, String>> _reciters = [
     {
       'name': 'الشيخ ياسين الجزائري (ورش)',
-      'server': 'https://mp3quran.net',
+      'host': 'server11.mp3quran.net',
+      'path': 'yassin',
     },
     {
       'name': 'الشيخ العيون الكوشي (ورش)',
-      'server': 'https://mp3quran.net',
+      'host': 'server11.mp3quran.net',
+      'path': 'koshi',
     },
     {
       'name': 'الشيخ عمر القزابري (ورش)',
-      'server': 'https://mp3quran.net',
+      'host': 'server9.mp3quran.net',
+      'path': 'kazabri',
     },
   ];
 
@@ -82,7 +85,7 @@ class _QuranHomePageState extends State<QuranHomePage> {
       if (mounted) {
         setState(() {
           _isPlaying = state == PlayerState.playing;
-          if (state == PlayerState.playing || state == PlayerState.stopped) {
+          if (state == PlayerState.playing || state == PlayerState.stopped || state == PlayerState.completed) {
             _isLoadingAudio = false;
           }
         });
@@ -95,19 +98,48 @@ class _QuranHomePageState extends State<QuranHomePage> {
       _isLoadingText = true;
       _ayahs = [];
     });
+
     try {
-      final url = Uri.parse('https://alquran.cloud');
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+      // المحاولة الأولى: API القرآن برواية ورش
+      final uri1 = Uri.https('api.alquran.cloud', '/v1/surah/$surahNumber/ar.warsh');
+      final res1 = await http.get(uri1).timeout(const Duration(seconds: 12));
+      if (res1.statusCode == 200) {
+        final data = json.decode(utf8.decode(res1.bodyBytes));
+        final List rawAyahs = data['data']['ayahs'];
+        if (rawAyahs.isNotEmpty) {
+          setState(() {
+            _ayahs = rawAyahs.map((a) => {
+              'text': a['text'].toString(),
+              'num': a['numberInSurah'].toString(),
+            }).toList();
+            _isLoadingText = false;
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      // المحاولة الثانية الاحتياطية: Quran.com API
+      final uri2 = Uri.https('quran.com', '/api/v4/quran/verses/uthmani', {
+        'chapter_number': surahNumber.toString(),
+      });
+      final res2 = await http.get(uri2).timeout(const Duration(seconds: 12));
+      if (res2.statusCode == 200) {
+        final data = json.decode(utf8.decode(res2.bodyBytes));
+        final List verses = data['verses'];
         setState(() {
-          _ayahs = data['data']['ayahs'];
+          _ayahs = verses.asMap().entries.map((e) => {
+            'text': e.value['text_uthmani'].toString(),
+            'num': (e.key + 1).toString(),
+          }).toList();
           _isLoadingText = false;
         });
-      } else {
-        setState(() => _isLoadingText = false);
+        return;
       }
-    } catch (e) {
+    } catch (_) {}
+
+    if (mounted) {
       setState(() => _isLoadingText = false);
     }
   }
@@ -115,13 +147,15 @@ class _QuranHomePageState extends State<QuranHomePage> {
   Future<void> _playAudio() async {
     setState(() => _isLoadingAudio = true);
     String surahStr = _selectedSurah.toString().padLeft(3, '0');
-    String url = '${_reciters[_selectedReciterIndex]['server']}$surahStr.mp3';
+    final reciter = _reciters[_selectedReciterIndex];
+    final audioUri = Uri.https(reciter['host']!, '/${reciter['path']}/$surahStr.mp3');
+
     try {
       await _audioPlayer.stop();
-      await _audioPlayer.play(UrlSource(url));
+      await _audioPlayer.play(UrlSource(audioUri.toString()));
     } catch (e) {
-      setState(() => _isLoadingAudio = false);
       if (mounted) {
+        setState(() => _isLoadingAudio = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تعذّر تشغيل الصوت، تأكد من الاتصال بالإنترنت')),
         );
@@ -131,10 +165,12 @@ class _QuranHomePageState extends State<QuranHomePage> {
 
   Future<void> _stopAudio() async {
     await _audioPlayer.stop();
-    setState(() {
-      _isPlaying = false;
-      _isLoadingAudio = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isPlaying = false;
+        _isLoadingAudio = false;
+      });
+    }
   }
 
   @override
@@ -156,7 +192,6 @@ class _QuranHomePageState extends State<QuranHomePage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // البطاقة العلوية الخضراء
           Container(
             padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
             decoration: BoxDecoration(
@@ -185,7 +220,6 @@ class _QuranHomePageState extends State<QuranHomePage> {
           ),
           const SizedBox(height: 16),
 
-          // اختيار السورة
           DropdownButtonFormField<int>(
             value: _selectedSurah,
             decoration: InputDecoration(
@@ -210,7 +244,6 @@ class _QuranHomePageState extends State<QuranHomePage> {
           ),
           const SizedBox(height: 12),
 
-          // اختيار القارئ
           DropdownButtonFormField<int>(
             value: _selectedReciterIndex,
             decoration: InputDecoration(
@@ -234,7 +267,6 @@ class _QuranHomePageState extends State<QuranHomePage> {
           ),
           const SizedBox(height: 16),
 
-          // مشغل التلاوة الصوتية
           Card(
             color: Colors.white,
             elevation: 1,
@@ -287,7 +319,6 @@ class _QuranHomePageState extends State<QuranHomePage> {
           ),
           const SizedBox(height: 16),
 
-          // قسم قراءة آيات السورة برواية ورش
           Card(
             color: const Color(0xFFFFFDF7),
             elevation: 1,
@@ -321,17 +352,27 @@ class _QuranHomePageState extends State<QuranHomePage> {
                       child: CircularProgressIndicator(color: Color(0xFF1B5E20)),
                     )
                   else if (_ayahs.isEmpty)
-                    const Text(
-                      'تعذّر تحميل نص السورة، تحقق من اتصالك بالإنترنت.',
-                      textAlign: TextAlign.center,
+                    Column(
+                      children: [
+                        const Text(
+                          'تعذّر تحميل نص السورة، تحقق من اتصالك بالإنترنت.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: () => _fetchSurahText(_selectedSurah),
+                          icon: const Icon(Icons.refresh, color: Color(0xFF1B5E20)),
+                          label: const Text('إعادة المحاولة', style: TextStyle(color: Color(0xFF1B5E20))),
+                        ),
+                      ],
                     )
                   else
                     SelectableText(
-                      _ayahs.map((a) => '${a['text']} ﴿${a['numberInSurah']}﴾').join(' '),
+                      _ayahs.map((a) => '${a['text']} ﴿${a['num']}﴾').join(' '),
                       textAlign: TextAlign.justify,
                       style: const TextStyle(
                         fontSize: 22,
-                        height: 2.0,
+                        height: 2.1,
                         color: Colors.black87,
                       ),
                     ),
@@ -344,3 +385,4 @@ class _QuranHomePageState extends State<QuranHomePage> {
     );
   }
 }
+
