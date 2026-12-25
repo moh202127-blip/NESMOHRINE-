@@ -1,5 +1,4 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
+ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,71 +18,84 @@ class MushafWarshApp extends StatelessWidget {
         primaryColor: const Color(0xFF1B5E20),
         useMaterial3: true,
       ),
-      home: const SplashScreen(),
+      home: const InteractiveCoverScreen(),
     );
   }
 }
 
-// شاشة الترحيب بالغلاف الأزرق والذهبي
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+// واجهة الغلاف التفاعلية مع أزرار (اقرأ - استمع - احفظ)
+class InteractiveCoverScreen extends StatelessWidget {
+  const InteractiveCoverScreen({super.key});
 
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    Timer(const Duration(milliseconds: 2500), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          PageRouteBuilder(
-            transitionDuration: const Duration(milliseconds: 600),
-            pageBuilder: (_, __, ___) => const Directionality(
-              textDirection: TextDirection.rtl,
-              child: MushafScreen(),
-            ),
-            transitionsBuilder: (_, animation, __, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
-          ),
-        );
-      }
-    });
+  void _openMushaf(BuildContext context, {bool autoPlay = false, bool goToBookmark = false}) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: MushafScreen(autoPlay: autoPlay, goToBookmark: goToBookmark),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D253F),
-      body: SizedBox.expand(
-        child: Image.asset(
-          'assets/cover.png',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: const Color(0xFF0A3622),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // عرض صورة الغلاف الجديدة
+          Image.asset(
+            'assets/cover.png',
+            fit: BoxFit.fill,
+          ),
+          // منطقة لمس شفافة فوق الأزرار الثلاثة أسفل الصورة
+          Positioned(
+            bottom: MediaQuery.of(context).size.height * 0.08,
+            left: 24,
+            right: 24,
+            height: 110,
+            child: Row(
               children: [
-                Icon(Icons.menu_book_rounded, color: Color(0xFFD4AF37), size: 70),
-                SizedBox(height: 16),
-                Text(
-                  'القرآن الكريم\nبرواية ورش عن نافع',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFFD4AF37), fontSize: 26, fontWeight: FontWeight.bold),
+                // زر استمع (يسار الصورة)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openMushaf(context, autoPlay: true),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                // زر اقرأ (وسط الصورة)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openMushaf(context),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                // زر احفظ / العلامة المرجعية (يمين الصورة)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openMushaf(context, goToBookmark: true),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
 class MushafScreen extends StatefulWidget {
-  const MushafScreen({super.key});
+  final bool autoPlay;
+  final bool goToBookmark;
+
+  const MushafScreen({super.key, this.autoPlay = false, this.goToBookmark = false});
 
   @override
   State<MushafScreen> createState() => _MushafScreenState();
@@ -245,11 +257,17 @@ class _MushafScreenState extends State<MushafScreen> {
     final prefs = await SharedPreferences.getInstance();
     final lastPage = prefs.getInt('last_page') ?? 1;
     final bookmark = prefs.getInt('bookmark_page') ?? 1;
+    final targetPage = widget.goToBookmark ? bookmark : lastPage;
+
     setState(() {
-      _currentPage = lastPage;
+      _currentPage = targetPage;
       _bookmarkedPage = bookmark;
     });
-    _pageController.jumpToPage(lastPage - 1);
+    _pageController.jumpToPage(targetPage - 1);
+
+    if (widget.autoPlay) {
+      _toggleAudio();
+    }
   }
 
   Future<void> _saveBookmark() async {
@@ -303,7 +321,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   String _getMushafPageUrl(int pageNumber) {
     String p = pageNumber.toString().padLeft(3, '0');
-    return Uri.https('raw.githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
+    return Uri.https('githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
   }
 
   Future<void> _toggleAudio() async {
@@ -623,9 +641,3 @@ class _MushafScreenState extends State<MushafScreen> {
     );
   }
 }
-
-  
-    
-                        
-                          
-                        
