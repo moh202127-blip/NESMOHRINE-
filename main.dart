@@ -250,7 +250,7 @@ class _MushafScreenState extends State<MushafScreen> {
   String _getMushafPageUrl(int pageNumber) {
     // رابط صفحات مصحف رواية ورش عالية الدقة (604 صفحات)
     String p = pageNumber.toString().padLeft(3, '0');
-    return Uri.https('githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
+    return Uri.https('raw.githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
   }
 
   Future<void> _toggleAudio() async {
