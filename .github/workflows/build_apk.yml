@@ -71,4 +71,3 @@ jobs:
         with:
           name: quran-warsh-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
