@@ -15,7 +15,6 @@ dependencies:
   shared_preferences: ^2.2.2
 
 dev_dependencies:
-  dev_dependencies:
   flutter_launcher_icons: ^0.14.1
 
 flutter_launcher_icons:
@@ -24,4 +23,3 @@ flutter_launcher_icons:
   image_path: "app_icon.png"
   adaptive_icon_background: "#0A3622"
   adaptive_icon_foreground: "app_icon.png"
-
