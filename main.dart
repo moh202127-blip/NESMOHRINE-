@@ -328,10 +328,9 @@ class _MushafScreenState extends State<MushafScreen> {
     if (await file.exists()) {
       return file;
     }
-    final url = Uri.parse(_getMushafPageUrl(pageNumber));
-    final response = await http.get(url);
-    if (response.statusCode == 200) {
-      await file.writeAsBytes(response.bodyBytes);
+        final pageStr = pageNumber.toString().padLeft(3, '0');
+    final url = Uri.parse('https://ksu.edu.sa');
+
     }
     return file;
   }
@@ -654,7 +653,7 @@ class _MushafScreenState extends State<MushafScreen> {
       ),
     );
   }
-
+    }
   Widget _bottomMenuButton(IconData icon, String label, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
@@ -670,7 +669,7 @@ class _MushafScreenState extends State<MushafScreen> {
       ),
     );
   }
-}
+
 
           
     
