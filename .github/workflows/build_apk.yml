@@ -12,7 +12,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Setup Project, Permissions, Name & Cover Icon
+      - name: Setup Project, Permissions, Name & New Green Cover Icon
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
           flutter create --org com.warsh.quran temp_app
@@ -25,10 +25,10 @@ jobs:
           sed -i 's/android:label="quran_app"/android:label="القرآن الكريم - ورش"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
 
-          # حذف مجلدات الأيقونات التكيفية الافتراضية لفرض الأيقونة الجديدة
+          # حذف الأيقونات التكيفية الافتراضية لفرض الأيقونة الجديدة
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
-          # تحويل الصورة المرفوعة إلى أيقونة دائرية وغلاف بداية
+          # اقتطاع المصحف المفتوح من وسط الغلاف الجديد كأيقونة دائرية
           python3 - << 'EOF'
           import os, glob
           from PIL import Image, ImageDraw
@@ -44,9 +44,10 @@ jobs:
               base = Image.open(images[0]).convert('RGBA')
               base.save('assets/cover.png')
               w, h = base.size
-              crop_size = int(w * 0.58)
+              # قص منطقة المصحف المفتوح والهالة الذهبية في المنتصف
+              crop_size = int(w * 0.54)
               left = (w - crop_size) // 2
-              top = int(h * 0.45) - (crop_size // 2)
+              top = int(h * 0.42) - (crop_size // 2)
               cropped = base.crop((left, top, left + crop_size, top + crop_size))
 
               for folder, size in sizes.items():
@@ -67,4 +68,4 @@ jobs:
         with:
           name: quran-warsh-apk
           path: build/app/outputs/flutter-apk/app-release.apk
- 
+
