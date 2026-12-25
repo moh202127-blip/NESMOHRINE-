@@ -1,4 +1,4 @@
- name: Build APK
+name: Build APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -67,3 +67,4 @@ jobs:
         with:
           name: quran-warsh-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+ 
