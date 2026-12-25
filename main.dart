@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,9 +19,64 @@ class MushafWarshApp extends StatelessWidget {
         primaryColor: const Color(0xFF1B5E20),
         useMaterial3: true,
       ),
-      home: const Directionality(
-        textDirection: TextDirection.rtl,
-        child: MushafScreen(),
+      home: const SplashScreen(),
+    );
+  }
+}
+
+// شاشة الترحيب بالغلاف الأزرق والذهبي
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 600),
+            pageBuilder: (_, __, ___) => const Directionality(
+              textDirection: TextDirection.rtl,
+              child: MushafScreen(),
+            ),
+            transitionsBuilder: (_, animation, __, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D253F),
+      body: SizedBox.expand(
+        child: Image.asset(
+          'assets/cover.png',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.menu_book_rounded, color: Color(0xFFD4AF37), size: 70),
+                SizedBox(height: 16),
+                Text(
+                  'القرآن الكريم\nبرواية ورش عن نافع',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFD4AF37), fontSize: 26, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -44,7 +100,6 @@ class _MushafScreenState extends State<MushafScreen> {
   bool _isPlaying = false;
   int _selectedReciterIndex = 0;
 
-  // بيانات السور الـ 114 مع رقم صفحة البداية في المصحف
   final List<Map<String, dynamic>> _surahs = [
     {"num": 1, "name": "الفاتحة", "page": 1},
     {"num": 2, "name": "البقرة", "page": 2},
@@ -161,8 +216,7 @@ class _MushafScreenState extends State<MushafScreen> {
     {"num": 113, "name": "الفلق", "page": 604},
     {"num": 114, "name": "الناس", "page": 604},
   ];
-  
-   // صفحات بداية الأجزاء الـ 30
+
   final List<int> _juzStartPages = [
     1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
     201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
@@ -248,9 +302,8 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   String _getMushafPageUrl(int pageNumber) {
-    // رابط صفحات مصحف رواية ورش عالية الدقة (604 صفحات)
     String p = pageNumber.toString().padLeft(3, '0');
-    return Uri.https('raw.githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
+    return Uri.https('githubusercontent.com', '/GovarJabbar/Quran-PNG/master/$p.png').toString();
   }
 
   Future<void> _toggleAudio() async {
@@ -264,7 +317,6 @@ class _MushafScreenState extends State<MushafScreen> {
     await _audioPlayer.play(UrlSource(url));
   }
 
-  // نافذة الفهرس (السور)
   void _showSurahIndexDialog() {
     showModalBottomSheet(
       context: context,
@@ -296,7 +348,6 @@ class _MushafScreenState extends State<MushafScreen> {
     );
   }
 
-    // نافذة الأجزاء
   void _showJuzDialog() {
     showModalBottomSheet(
       context: context,
@@ -323,7 +374,6 @@ class _MushafScreenState extends State<MushafScreen> {
     );
   }
 
-  // نافذة الانتقال لصفحة محددة
   void _showGoToPageDialog() {
     final controller = TextEditingController();
     showDialog(
@@ -380,7 +430,6 @@ class _MushafScreenState extends State<MushafScreen> {
       backgroundColor: _isNightMode ? Colors.black : const Color(0xFFFFFDF7),
       body: Stack(
         children: [
-          // عرض صفحات المصحف بالسحب يميناً ويساراً
           GestureDetector(
             onTap: () => setState(() => _showControls = !_showControls),
             child: PageView.builder(
@@ -407,7 +456,6 @@ class _MushafScreenState extends State<MushafScreen> {
                   ),
                 );
 
-                // عكس الألوان في الوضع الليلي
                 if (_isNightMode) {
                   pageImage = ColorFiltered(
                     colorFilter: const ColorFilter.matrix([
@@ -437,7 +485,6 @@ class _MushafScreenState extends State<MushafScreen> {
             ),
           ),
 
-          // الشريط العلوي الشفاف (الجزء - رقم الصفحة - السورة)
           if (_showControls)
             Positioned(
               top: 0,
@@ -465,7 +512,6 @@ class _MushafScreenState extends State<MushafScreen> {
               ),
             ),
 
-          // القائمة السفلية المطابقة للصورة
           if (_showControls)
             Positioned(
               bottom: 0,
@@ -477,7 +523,6 @@ class _MushafScreenState extends State<MushafScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // الصف الأول: الإضاءة/الوضع الليلي + حفظ علامة + انتقال إلى العلامة
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
@@ -512,7 +557,6 @@ class _MushafScreenState extends State<MushafScreen> {
                     ),
                     const Divider(color: Colors.white24),
 
-                    // الصف الثاني: الفهرس + الأجزاء + الصفحات
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
@@ -523,7 +567,6 @@ class _MushafScreenState extends State<MushafScreen> {
                     ),
                     const Divider(color: Colors.white24),
 
-                    // الصف الثالث: الاستماع برواية ورش + اختيار القارئ
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -579,13 +622,10 @@ class _MushafScreenState extends State<MushafScreen> {
       ),
     );
   }
-} 
-            
-       
+}
 
-   
-          
-            
-            
-                                
+  
+    
+                        
                           
+                        
