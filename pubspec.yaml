@@ -15,9 +15,13 @@ dependencies:
   shared_preferences: ^2.2.2
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
+  dev_dependencies:
+  flutter_launcher_icons: ^0.14.1
 
-flutter:
-  uses-material-design: true
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "app_icon.png"
+  adaptive_icon_background: "#0A3622"
+  adaptive_icon_foreground: "app_icon.png"
+
