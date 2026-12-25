@@ -13,12 +13,46 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - run: |
+      - name: Setup Project, Permissions, Name & Gold-Green Icon
+        run: |
           flutter create --org com.warsh.quran temp_app
           cp -r temp_app/android temp_app/ios temp_app/test .
           rm -rf temp_app
           mkdir -p lib
           [ -f main.dart ] && mv main.dart lib/main.dart
+
+          # تغيير اسم التطبيق وإضافة إذن الإنترنت للصوتيات والمصحف
+          sed -i 's/android:label="quran_app"/android:label="القرآن الكريم - ورش"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
+
+          # تصميم أيقونة مصحف باللون الأخضر والذهبي
+          pip install pillow
+          python3 - << 'EOF'
+          from PIL import Image, ImageDraw
+          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
+          for folder, size in sizes.items():
+              img = Image.new('RGBA', (size, size), (27, 94, 32, 255))
+              draw = ImageDraw.Draw(img)
+              # إطار ذهبي خارجي
+              b = max(2, int(size * 0.06))
+              draw.rectangle([b, b, size-b, size-b], outline=(212, 175, 55, 255), width=max(2, int(size*0.04)))
+              # غلاف المصحف الذهبي
+              m = int(size * 0.22)
+              draw.rounded_rectangle([m, m, size-m, size-m], radius=int(size*0.08), fill=(212, 175, 55, 255))
+              # صفحات المصحف البيضاء
+              p = int(size * 0.26)
+              draw.rounded_rectangle([p, p, size-p, size-p], radius=int(size*0.05), fill=(255, 253, 247, 255))
+              # فاصل المنتصف الأخضر
+              draw.rectangle([int(size*0.48), p, int(size*0.52), size-p], fill=(27, 94, 32, 255))
+              # خطوط ذهبية داخل الصفحتين
+              for y_ratio in [0.38, 0.48, 0.58]:
+                  y1 = int(size * y_ratio)
+                  y2 = y1 + max(2, int(size * 0.03))
+                  draw.rectangle([int(size*0.31), y1, int(size*0.44), y2], fill=(212, 175, 55, 255))
+                  draw.rectangle([int(size*0.56), y1, int(size*0.69), y2], fill=(212, 175, 55, 255))
+              img.save(f'android/app/src/main/res/{folder}/ic_launcher.png')
+          EOF
+
           flutter pub get
           flutter build apk --release
       - uses: actions/upload-artifact@v4
