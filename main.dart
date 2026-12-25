@@ -249,7 +249,6 @@ class _MushafScreenState extends State<MushafScreen> {
     {'name': 'إسلام صبحي', 'host': 'server14.mp3quran.net', 'path': '/islam/Rewayat-Hafs-A-n-Assem/'},
   ];
 
-  ];
 
   @override
   void initState() {
@@ -337,7 +336,6 @@ class _MushafScreenState extends State<MushafScreen> {
     return file;
   }
 
-  }
 
     Future<void> _toggleAudio() async {
     if (_isPlaying) {
