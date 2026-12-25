@@ -1,5 +1,4 @@
-
-name: Build APK
+ name: Build APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -13,8 +12,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Setup Project, Permissions, Name & Auto-Detect Cover Icon
+      - name: Setup Project, Permissions, Name & Cover Icon
         run: |
+          sudo apt-get update && sudo apt-get install -y python3-pil
           flutter create --org com.warsh.quran temp_app
           cp -r temp_app/android temp_app/ios temp_app/test .
           rm -rf temp_app
@@ -25,18 +25,16 @@ jobs:
           sed -i 's/android:label="quran_app"/android:label="القرآن الكريم - ورش"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
 
-          # حذف مجلدات الأيقونات التكيفية الافتراضية إن وجدت لفرض الأيقونة الجديدة
+          # حذف مجلدات الأيقونات التكيفية الافتراضية لفرض الأيقونة الجديدة
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
-          # البحث عن أي صورة مرفوعة في المستودع واقتطاع الدائرة الذهبية منها
-          pip install pillow
+          # تحويل الصورة المرفوعة إلى أيقونة دائرية وغلاف بداية
           python3 - << 'EOF'
           import os, glob
           from PIL import Image, ImageDraw
 
           sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
           
-          # البحث عن أول ملف صورة في المجلد الرئيسي للمستودع
           images = []
           for ext in ('*.png', '*.jpg', '*.jpeg', '*.webp', '*.PNG', '*.JPG', '*.JPEG'):
               images.extend(glob.glob(ext))
@@ -61,8 +59,6 @@ jobs:
                   icon.paste(resized, (0, 0), mask)
                   icon.save(f'android/app/src/main/res/{folder}/ic_launcher.png')
                   icon.save(f'android/app/src/main/res/{folder}/ic_launcher_round.png')
-          else:
-              print("WARNING: No image found in root directory!")
           EOF
 
           flutter pub get
