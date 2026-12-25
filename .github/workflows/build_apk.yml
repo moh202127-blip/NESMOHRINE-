@@ -13,44 +13,45 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Setup Project, Permissions, Name & Gold-Green Icon
+      - name: Setup Project, Permissions, Name & Custom Cover Icon
         run: |
           flutter create --org com.warsh.quran temp_app
           cp -r temp_app/android temp_app/ios temp_app/test .
           rm -rf temp_app
-          mkdir -p lib
+          mkdir -p lib assets
           [ -f main.dart ] && mv main.dart lib/main.dart
+          [ -f cover.png ] && cp cover.png assets/cover.png
 
-          # تغيير اسم التطبيق وإضافة إذن الإنترنت للصوتيات والمصحف
+          # تغيير اسم التطبيق وإضافة إذن الإنترنت
           sed -i 's/android:label="quran_app"/android:label="القرآن الكريم - ورش"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
 
-          # تصميم أيقونة مصحف باللون الأخضر والذهبي
+          # اقتطاع الدائرة الذهبية من صورة الغلاف وجعلها أيقونة دائرية للتطبيق
           pip install pillow
           python3 - << 'EOF'
+          import os
           from PIL import Image, ImageDraw
+
           sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
-          for folder, size in sizes.items():
-              img = Image.new('RGBA', (size, size), (27, 94, 32, 255))
-              draw = ImageDraw.Draw(img)
-              # إطار ذهبي خارجي
-              b = max(2, int(size * 0.06))
-              draw.rectangle([b, b, size-b, size-b], outline=(212, 175, 55, 255), width=max(2, int(size*0.04)))
-              # غلاف المصحف الذهبي
-              m = int(size * 0.22)
-              draw.rounded_rectangle([m, m, size-m, size-m], radius=int(size*0.08), fill=(212, 175, 55, 255))
-              # صفحات المصحف البيضاء
-              p = int(size * 0.26)
-              draw.rounded_rectangle([p, p, size-p, size-p], radius=int(size*0.05), fill=(255, 253, 247, 255))
-              # فاصل المنتصف الأخضر
-              draw.rectangle([int(size*0.48), p, int(size*0.52), size-p], fill=(27, 94, 32, 255))
-              # خطوط ذهبية داخل الصفحتين
-              for y_ratio in [0.38, 0.48, 0.58]:
-                  y1 = int(size * y_ratio)
-                  y2 = y1 + max(2, int(size * 0.03))
-                  draw.rectangle([int(size*0.31), y1, int(size*0.44), y2], fill=(212, 175, 55, 255))
-                  draw.rectangle([int(size*0.56), y1, int(size*0.69), y2], fill=(212, 175, 55, 255))
-              img.save(f'android/app/src/main/res/{folder}/ic_launcher.png')
+          
+          if os.path.exists('cover.png'):
+              base = Image.open('cover.png').convert('RGBA')
+              w, h = base.size
+              # قص المربع المحيط بالدائرة الذهبية في منتصف الغلاف
+              crop_size = int(w * 0.56)
+              left = (w - crop_size) // 2
+              top = int(h * 0.46) - (crop_size // 2)
+              cropped = base.crop((left, top, left + crop_size, top + crop_size))
+
+              for folder, size in sizes.items():
+                  resized = cropped.resize((size, size), Image.Resampling.LANCZOS)
+                  mask = Image.new('L', (size, size), 0)
+                  draw = ImageDraw.Draw(mask)
+                  draw.ellipse((0, 0, size, size), fill=255)
+                  icon = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+                  icon.paste(resized, (0, 0), mask)
+                  icon.save(f'android/app/src/main/res/{folder}/ic_launcher.png')
+                  icon.save(f'android/app/src/main/res/{folder}/ic_launcher_round.png')
           EOF
 
           flutter pub get
