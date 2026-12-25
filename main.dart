@@ -366,7 +366,6 @@ class _MushafScreenState extends State<MushafScreen> {
         await _audioPlayer.play(DeviceFileSource(localFile.path));
       }
     }
-  }
 
     }
     final surahNum = _getCurrentSurah()['num'].toString().padLeft(3, '0');
