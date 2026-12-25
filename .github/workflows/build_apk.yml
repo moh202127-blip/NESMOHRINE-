@@ -28,43 +28,12 @@ jobs:
           # حذف الأيقونات التكيفية الافتراضية لفرض الأيقونة الجديدة
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
-          # اقتطاع المصحف المفتوح من وسط الغلاف الجديد كأيقونة دائرية
-          python3 - << 'EOF'
-          import os, glob
-          from PIL import Image, ImageDraw
-
-          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
-          
-          images = []
-          for ext in ('*.png', '*.jpg', '*.jpeg', '*.webp', '*.PNG', '*.JPG', '*.JPEG'):
-              images.extend(glob.glob(ext))
-
-          if images:
-              print("Found cover image:", images[0])
-              base = Image.open(images[0]).convert('RGBA')
-              base.save('assets/cover.png')
-              w, h = base.size
-              # قص منطقة المصحف المفتوح والهالة الذهبية في المنتصف
-              crop_size = int(w * 0.54)
-              left = (w - crop_size) // 2
-              top = int(h * 0.42) - (crop_size // 2)
-              cropped = base.crop((left, top, left + crop_size, top + crop_size))
-
-              for folder, size in sizes.items():
-                  os.makedirs(f'android/app/src/main/res/{folder}', exist_ok=True)
-                  resized = cropped.resize((size, size), Image.Resampling.LANCZOS)
-                  mask = Image.new('L', (size, size), 0)
-                  draw = ImageDraw.Draw(mask)
-                  draw.ellipse((0, 0, size, size), fill=255)
-                  icon = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-                  icon.paste(resized, (0, 0), mask)
-                  icon.save(f'android/app/src/main/res/{folder}/ic_launcher.png')
-                  icon.save(f'android/app/src/main/res/{folder}/ic_launcher_round.png')
-          EOF
+          # حفظ صورة الغلاف لشاشة الترحيب
+          mkdir -p assets
+          cp app_icon.png assets/cover.png
 
           flutter pub get
-      - name: Generate App Icon
-        run: dart run flutter_launcher_icons
+          dart run flutter_launcher_icons
 
           flutter build apk --release --no-tree-shake-icons
 
