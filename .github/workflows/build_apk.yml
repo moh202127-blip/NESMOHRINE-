@@ -22,18 +22,17 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.29.0'
           channel: 'stable'
           cache: true
 
       - name: Prepare Android and Offline Quran Text
         run: |
           mkdir -p assets
-          if [ ! -d "android" ]; then
-            flutter create --org com.quran.warsh --project-name quran_warsh temp_app
-            cp -r temp_app/android .
-            rm -rf temp_app
-          fi
+          rm -rf android
+          flutter create --org com.quran.warsh --project-name quran_warsh temp_app
+          cp -r temp_app/android .
+          rm -rf temp_app
           curl -sL "https://alquran.cloud" -o assets/quran_warsh.json
 
       - name: Get Flutter dependencies
