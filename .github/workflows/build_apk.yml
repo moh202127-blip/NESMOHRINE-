@@ -26,20 +26,80 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Prepare Android and Offline Quran Text
+      - name: Prepare Android, Circular Icon, App Name, Quran & Font
         run: |
-          mkdir -p assets
+          mkdir -p assets/fonts
           rm -rf android
           flutter create --org com.quran.warsh --project-name quran_warsh temp_app
           cp -r temp_app/android .
           rm -rf temp_app
+
+          # تغيير اسم التطبيق الظاهر على شاشة الهاتف إلى: المصحف الشريف - ورش
+          sed -i 's/android:label="quran_warsh"/android:label="المصحف الشريف - ورش"/g' android/app/src/main/AndroidManifest.xml
+
+          # رسم أيقونة دائرية خضراء مزخرفة بإطار ذهبي ومصحف في المنتصف
+          python3 - << 'EOF'
+          import math
+          try:
+              from PIL import Image, ImageDraw
+          except ImportError:
+              import subprocess
+              subprocess.check_call(["pip", "install", "pillow"])
+              from PIL import Image, ImageDraw
+
+          size = 1024
+          img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          draw = ImageDraw.Draw(img)
+
+          center = size // 2
+          # الدائرة الخضراء الرئيسية
+          draw.ellipse((24, 24, size - 24, size - 24), fill="#0A3622", outline="#D4AF37", width=26)
+          # إطار ذهبي داخلي دائري
+          draw.ellipse((68, 68, size - 68, size - 68), outline="#D4AF37", width=8)
+
+          # رسم نجمة إسلامية ثمانية ذهبية في الخلفية
+          r_outer = 340
+          r_inner = 240
+          points = []
+          for i in range(16):
+              angle = math.radians(i * 22.5)
+              r = r_outer if i % 2 == 0 else r_inner
+              x = center + r * math.cos(angle)
+              y = center + r * math.sin(angle)
+              points.append((x, y))
+          draw.polygon(points, outline="#D4AF37", width=10)
+
+          # رسم مصحف مفتوح باللون الكريمي الذهبي في المنتصف
+          # الصفحة اليسرى
+          draw.polygon([(center - 190, center - 110), (center - 8, center - 85), (center - 8, center + 125), (center - 190, center + 100)], fill="#FDF8EE", outline="#D4AF37", width=8)
+          # الصفحة اليمنى
+          draw.polygon([(center + 8, center - 85), (center + 190, center - 110), (center + 190, center + 100), (center + 8, center + 125)], fill="#FDF8EE", outline="#D4AF37", width=8)
+          # سطور رمزية داخل المصحف
+          for offset in [-45, -10, 25, 60]:
+              draw.line([(center - 155, center + offset - 10), (center - 35, center + offset + 5)], fill="#0A3622", width=6)
+              draw.line([(center + 35, center + offset + 5), (center + 155, center + offset - 10)], fill="#0A3622", width=6)
+
+          img.save("assets/app_icon.png")
+          print("SUCCESS: Circular Green & Gold Mushaf Icon created!")
+          EOF
+
+          # تحميل نص القرآن برواية ورش
           DOMAIN="api.alquran.cloud"
           ENDPOINT="v1/quran/quran-warsh"
           curl -fSL -A "Mozilla/5.0" "https://${DOMAIN}/${ENDPOINT}" -o assets/quran_warsh.json
           python3 -c "import json; data=json.load(open('assets/quran_warsh.json')); assert len(data['data']['surahs']) == 114; print('SUCCESS: 114 Surahs downloaded!')"
 
+          # تحميل خط المصحف العثماني
+          FONT_HOST="githubusercontent.com"
+          FONT_PATH="google/fonts/main/ofl/scheherazadenew"
+          curl -fSL "https://${FONT_HOST}/${FONT_PATH}/ScheherazadeNew-Regular.ttf" -o assets/fonts/ScheherazadeNew-Regular.ttf
+          curl -fSL "https://${FONT_HOST}/${FONT_PATH}/ScheherazadeNew-Bold.ttf" -o assets/fonts/ScheherazadeNew-Bold.ttf
+
       - name: Get Flutter dependencies
         run: flutter pub get
+
+      - name: Generate Circular Launcher Icons
+        run: dart run flutter_launcher_icons
 
       - name: Build Release APK
         run: flutter build apk --release
@@ -49,4 +109,3 @@ jobs:
         with:
           name: quran-warsh-50-reciters-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
