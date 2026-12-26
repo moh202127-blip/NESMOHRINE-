@@ -31,6 +31,7 @@ jobs:
           # حفظ صورة الغلاف لشاشة الترحيب
           mkdir -p assets
           cp app_icon.png assets/cover.png
+          ls -la
 
           flutter pub get
           dart run flutter_launcher_icons
