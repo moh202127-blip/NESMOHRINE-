@@ -91,7 +91,7 @@ jobs:
           python3 -c "import json; data=json.load(open('assets/quran_warsh.json')); assert len(data['data']['surahs']) == 114; print('SUCCESS: 114 Surahs downloaded!')"
 
           # تحميل خط المصحف العثماني
-          FONT_HOST="githubusercontent.com"
+          FONT_HOST="raw.githubusercontent.com"
           FONT_PATH="google/fonts/main/ofl/scheherazadenew"
           curl -fSL "https://${FONT_HOST}/${FONT_PATH}/ScheherazadeNew-Regular.ttf" -o assets/fonts/ScheherazadeNew-Regular.ttf
           curl -fSL "https://${FONT_HOST}/${FONT_PATH}/ScheherazadeNew-Bold.ttf" -o assets/fonts/ScheherazadeNew-Bold.ttf
