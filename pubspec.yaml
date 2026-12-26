@@ -33,8 +33,9 @@ flutter:
   assets:
     - assets/
     - assets/fonts/
+    - assets/quran/
   fonts:
-    - family: MushafFont
+    - family: ScheherazadeNew
       fonts:
         - asset: assets/fonts/ScheherazadeNew-Regular.ttf
         - asset: assets/fonts/ScheherazadeNew-Bold.ttf
