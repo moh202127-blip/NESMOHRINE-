@@ -193,29 +193,33 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (await localFile.exists() && (await localFile.length() > 100)) {
         jsonString = await localFile.readAsString();
       } else {
-        // 2. جلب السورة برواية ورش عن نافع من الخادم وحفظها في الهاتف للأبد
-        final url = Uri.https('api.alquran.cloud', '/v1/surah/$surahNumber/quran-warsh');
+      // 2. جلب سورة برواية ورش عن نافع من الخادم وحفظها في الهاتف للأبد
+      final url = Uri.https(
+        'cdn.jsdelivr.net',
+        '/gh/fawazahmed0/quran-api@1/editions/ara-quranwarsh/$surahNumber.json',
+      );
 
-        final response = await http.get(url);
+      final response = await http.get(url);
 
-        if (response.statusCode == 200) {
-          jsonString = response.body;
-          await localFile.writeAsString(jsonString);
-        } else {
-          throw Exception('تعذر الاتصال بالخادم');
+      if (response.statusCode == 200) {
+        jsonString = response.body;
+        await localFile.writeAsString(jsonString);
+      } else {
+        throw Exception('تعذر الاتصال بالخادم');
+      }
+    }
+
+    final data = json.decode(jsonString);
+    List<String> loadedAyahs = [];
+
+    if (data is Map && data['chapter'] != null) {
+      for (var item in data['chapter']) {
+        if (item['text'] != null) {
+          loadedAyahs.add(item['text'].toString());
         }
       }
+    }
 
-      final data = json.decode(jsonString);
-      List<String> loadedAyahs = [];
-
-      if (data is Map && data['data'] != null && data['data']['ayahs'] is List) {
-        for (var item in data['data']['ayahs']) {
-          if (item['text'] != null) {
-            loadedAyahs.add(item['text'].toString());
-          }
-        }
-      }
 
       // إزالة البسملة من بداية الآية الأولى في غير الفاتحة والتوبة (لأنها معروضة في الأعلى)
       if (loadedAyahs.isNotEmpty && surahNumber != 1 && surahNumber != 9) {
