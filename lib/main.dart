@@ -157,8 +157,25 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       if (mounted) setState(() => _isPlaying = false);
     });
   }
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _currentSurah = prefs.getInt('last_surah') ?? 1;
+      _fontSize = prefs.getDouble('font_size') ?? 26.0;
+      _isNightMode = prefs.getBool('night_mode') ?? false;
+      _bookmarkedSurah = prefs.getInt('bookmarked_surah');
+      final savedReciterId = prefs.getString('reciter_id');
+      if (savedReciterId != null) {
+        _currentReciter = top50Reciters.firstWhere(
+          (r) => r.id == savedReciterId,
+          orElse: () => top50Reciters[0],
+        );
+      }
+    });
+    _checkOfflineAudio();
+  }
 
-  @override
+  
     Future<void> _loadSurah(int surahNumber) async {
     setState(() {
       _isLoadingSurah = true;
