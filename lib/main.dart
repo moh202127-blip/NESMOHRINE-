@@ -194,7 +194,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         jsonString = await localFile.readAsString();
       } else {
         // 2. جلب السورة برواية ورش عن نافع من الخادم وحفظها في الهاتف للأبد
-        final url = Uri.parse('https://alquran.cloud');
+        final url = Uri.https('api.alquran.cloud', '/v1/surah/$surahNumber/quran-warsh');
+
         final response = await http.get(url);
 
         if (response.statusCode == 200) {
