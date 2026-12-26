@@ -33,7 +33,8 @@ jobs:
           flutter create --org com.quran.warsh --project-name quran_warsh temp_app
           cp -r temp_app/android .
           rm -rf temp_app
-          curl -sL "https://alquran.cloud" -o assets/quran_warsh.json
+          curl -fSL "https://alquran.cloud" -o assets/quran_warsh.json
+          python3 -c "import json; data=json.load(open('assets/quran_warsh.json')); assert len(data['data']['surahs']) == 114"
 
       - name: Get Flutter dependencies
         run: flutter pub get
