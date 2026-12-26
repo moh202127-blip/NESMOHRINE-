@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Offline Quran Warsh APK
 
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Prepare Android and Assets
+      - name: Prepare Android, Assets, and Offline Quran Data
         run: |
           mkdir -p assets
           if [ ! -d "android" ]; then
@@ -37,14 +37,19 @@ jobs:
           if [ -f "app_icon.png" ]; then
             cp app_icon.png assets/app_icon.png
           fi
+          if [ ! -f "assets/quran_warsh.json" ]; then
+            curl -s "https://alquran.cloud" -o assets/quran_warsh.json
+          fi
 
       - name: Get Flutter dependencies
         run: flutter pub get
 
-      - name: Generate Launcher Icons
+      - name: Generate Launcher Icons (Only if icon exists)
         run: |
           if [ -f "assets/app_icon.png" ]; then
             dart run flutter_launcher_icons
+          else
+            echo "No app_icon.png found, skipping icon generation."
           fi
 
       - name: Build Release APK
@@ -53,6 +58,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: quran-warsh-release-apk
+          name: quran-warsh-offline-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
