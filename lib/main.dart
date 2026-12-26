@@ -176,89 +176,56 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   }
 
   
-    Future<void> _loadSurah(int surahNumber) async {
+      Future<void> _loadSurah(int surahNumber) async {
     setState(() {
       _isLoadingSurah = true;
       _currentSurah = surahNumber;
     });
 
     try {
+      final dir = await getApplicationDocumentsDirectory();
       final padded = surahNumber.toString().padLeft(3, '0');
-      String? jsonString;
+      final localFile = File('${dir.path}/warsh_surah_$padded.json');
 
-      // 1. محاولة جميع الأسماء الشائعة لملفات السور
-      final possiblePaths = [
-        'assets/quran/$padded.json',
-        'assets/quran/$surahNumber.json',
-        'assets/quran/surah_$surahNumber.json',
-        'assets/quran/surah_$padded.json',
-      ];
+      String jsonString;
 
-      for (final path in possiblePaths) {
-        try {
-          jsonString = await rootBundle.loadString(path);
-          break;
-        } catch (_) {}
-      }
+      // 1. إذا كانت السورة محفوظة مسبقاً في الهاتف، اقرأها فوراً بدون إنترنت
+      if (await localFile.exists() && (await localFile.length() > 100)) {
+        jsonString = await localFile.readAsString();
+      } else {
+        // 2. جلب السورة برواية ورش عن نافع من الخادم وحفظها في الهاتف للأبد
+        final url = Uri.parse('https://alquran.cloud');
+        final response = await http.get(url);
 
-      // 2. البحث التلقائي في قائمة ملفات التطبيق (AssetManifest) إذا كان الاسم مختلفاً
-      if (jsonString == null) {
-        final manifestContent = await rootBundle.loadString('AssetManifest.json');
-        final Map<String, dynamic> manifestMap = json.decode(manifestContent);
-        final matchedKey = manifestMap.keys.firstWhere(
-          (key) =>
-              key.startsWith('assets/quran/') &&
-              key.endsWith('.json') &&
-              RegExp('(^|[^0-9])0*$surahNumber\\.json\$').hasMatch(key),
-          orElse: () => '',
-        );
-        if (matchedKey.isNotEmpty) {
-          jsonString = await rootBundle.loadString(matchedKey);
+        if (response.statusCode == 200) {
+          jsonString = response.body;
+          await localFile.writeAsString(jsonString);
+        } else {
+          throw Exception('تعذر الاتصال بالخادم');
         }
-      }
-
-      if (jsonString == null) {
-        throw Exception('File not found');
       }
 
       final data = json.decode(jsonString);
       List<String> loadedAyahs = [];
 
-      // دالة مساعدة لاستخراج نص الآية مهما كان اسم الحقل في ملف JSON
-      void extractAyahs(dynamic node) {
-        if (node is List) {
-          for (var item in node) {
-            if (item is String) {
-              loadedAyahs.add(item);
-            } else if (item is Map) {
-              final text = item['text'] ??
-                  item['ayah'] ??
-                  item['aya_text'] ??
-                  item['content'] ??
-                  item['uthmani'] ??
-                  item['warsh'];
-              if (text != null) loadedAyahs.add(text.toString());
-            }
-          }
-        } else if (node is Map) {
-          if (node['ayahs'] != null) {
-            extractAyahs(node['ayahs']);
-          } else if (node['verses'] != null) {
-            extractAyahs(node['verses']);
-          } else if (node['verse'] is Map) {
-            (node['verse'] as Map).forEach((_, v) => loadedAyahs.add(v.toString()));
-          } else if (node['data'] != null) {
-            extractAyahs(node['data']);
+      if (data is Map && data['data'] != null && data['data']['ayahs'] is List) {
+        for (var item in data['data']['ayahs']) {
+          if (item['text'] != null) {
+            loadedAyahs.add(item['text'].toString());
           }
         }
       }
 
-      extractAyahs(data);
+      // إزالة البسملة من بداية الآية الأولى في غير الفاتحة والتوبة (لأنها معروضة في الأعلى)
+      if (loadedAyahs.isNotEmpty && surahNumber != 1 && surahNumber != 9) {
+        loadedAyahs[0] = loadedAyahs[0]
+            .replaceFirst('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ', '')
+            .replaceFirst('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ', '')
+            .trim();
+      }
 
       setState(() {
-        _ayahs = loadedAyahs.isNotEmpty
-            ? loadedAyahs
-            : ['تم العثور على الملف ولكن لم يتم التعرف على صيغة الآيات بداخله'];
+        _ayahs = loadedAyahs.isNotEmpty ? loadedAyahs : ['تعذر قراءة نص السورة'];
         _isLoadingSurah = false;
       });
 
@@ -267,7 +234,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       await _checkOfflineAudio();
     } catch (e) {
       setState(() {
-        _ayahs = ['تعذر تحميل السورة رقم $surahNumber. تأكد من تعريف assets/quran/ في pubspec.yaml'];
+        _ayahs = ['يرجى الاتصال بالإنترنت لمرة واحدة لتحميل السورة وحفظها في هاتفك'];
         _isLoadingSurah = false;
       });
     }
