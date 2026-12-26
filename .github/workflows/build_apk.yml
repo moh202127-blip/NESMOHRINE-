@@ -34,8 +34,11 @@ jobs:
           cp -r temp_app/android .
           rm -rf temp_app
 
-          # تغيير اسم التطبيق الظاهر على شاشة الهاتف إلى: المصحف الشريف - ورش
+          # تغيير الاسم الظاهر على شاشة الهاتف إلى: المصحف الشريف - ورش
           sed -i 's/android:label="quran_warsh"/android:label="المصحف الشريف - ورش"/g' android/app/src/main/AndroidManifest.xml
+
+          # إضافة إذن الإنترنت لنسخة الـ Release
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
 
           # رسم أيقونة دائرية خضراء مزخرفة بإطار ذهبي ومصحف في المنتصف
           python3 -m pip install pillow
