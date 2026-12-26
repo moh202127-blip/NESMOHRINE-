@@ -1,4 +1,4 @@
-import 'dart:convert';
+ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -146,7 +146,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   bool _isLoading = true;
-  bool _showOverlayMenu = true;
+  bool _showOverlayMenu = false;
   bool _isNightMode = false;
   bool _isPlaying = false;
   bool _isDownloading = false;
@@ -161,7 +161,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   double _pageOffset = 0.0;
   int _bookmarkedPage = 1;
   int _selectedReciterIndex = 0;
-  double _fontSize = 21.5;
+  double _fontSize = 25.0;
 
   @override
   void initState() {
@@ -190,7 +190,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
       final savedBookmark = prefs.getInt('bookmarked_page') ?? 1;
       final savedReciter = prefs.getInt('last_reciter') ?? 0;
       final savedNightMode = prefs.getBool('night_mode') ?? false;
-      final savedFontSize = prefs.getDouble('mushaf_font_size') ?? 21.5;
+      final savedFontSize = prefs.getDouble('mushaf_font_size') ?? 25.0;
 
       final String jsonString =
           await rootBundle.loadString('assets/quran_warsh.json');
@@ -255,7 +255,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
         _bookmarkedPage = savedBookmark;
         _selectedReciterIndex = savedReciter.clamp(0, top50Reciters.length - 1);
         _isNightMode = savedNightMode;
-        _fontSize = savedFontSize.clamp(15.0, 36.0);
+        _fontSize = savedFontSize.clamp(18.0, 42.0);
         _isLoading = false;
       });
       await _checkIfSurahDownloaded();
@@ -268,7 +268,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   }
 
   Future<void> _changeFontSize(double delta) async {
-    final newSize = (_fontSize + delta).clamp(15.0, 36.0);
+    final newSize = (_fontSize + delta).clamp(18.0, 42.0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('mushaf_font_size', newSize);
     setState(() => _fontSize = newSize);
@@ -407,6 +407,51 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
     return (juz >= 1 && juz <= 30) ? names[juz] : _toArabicNumbers(juz);
   }
 
+  String _cleanAyahText(AyahItem ayah) {
+    String text = ayah.text.replaceAll('\n', ' ').replaceAll('\r', ' ').trim();
+    if (ayah.surahNumber != 1 && ayah.numberInSurah == 1) {
+      final basmalahRegex =
+          RegExp(r'^بِسْمِ\s+ٱللَّهِ\s+ٱلرَّحْمَٰنِ\s+ٱلرَّحِيمِ\s*');
+      text = text.replaceFirst(basmalahRegex, '');
+      if (text.startsWith('بِسْمِ')) {
+        int index = text.indexOf('ٱلرَّحِيمِ');
+        if (index != -1) {
+          text = text.substring(index + 'ٱلرَّحِيمِ'.length).trim();
+        }
+      }
+    }
+    return text;
+  }
+
+  List<InlineSpan> _buildHighlightedAyahSpans(String text, Color defaultColor) {
+    final redColor =
+        _isNightMode ? const Color(0xFFFF6B6B) : const Color(0xFFB71C1C);
+    final words = text.split(' ');
+    List<InlineSpan> spans = [];
+
+    for (int i = 0; i < words.length; i++) {
+      final w = words[i];
+      if (w.isEmpty) continue;
+      bool isDivineName = w.contains('ٱللَّهِ') ||
+          w.contains('ٱللَّهُ') ||
+          w.contains('ٱللَّهَ') ||
+          w.contains('لِلَّهِ') ||
+          w.contains('بِٱللَّهِ') ||
+          w.contains('رَبِّ') ||
+          w.contains('رَبَّنَا') ||
+          w.contains('رَبُّ');
+
+      spans.add(TextSpan(
+        text: '$w ',
+        style: TextStyle(
+          fontFamily: 'MushafFont',
+          color: isDivineName ? redColor : defaultColor,
+        ),
+      ));
+    }
+    return spans;
+  }
+
   void _openSurahsModal() {
     showModalBottomSheet(
       context: context,
@@ -444,8 +489,9 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                     ),
                     title: Text(s.name,
                         style: const TextStyle(
+                            fontFamily: 'MushafFont',
                             color: Colors.white,
-                            fontSize: 17,
+                            fontSize: 20,
                             fontWeight: FontWeight.bold)),
                     subtitle: Text(
                       '${s.revelationType == 'Meccan' ? 'مكية' : 'مدنية'} • آياتها ${_toArabicNumbers(s.totalAyahs)}',
@@ -637,7 +683,9 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      color: Colors.white, fontSize: 16),
+                                      fontFamily: 'MushafFont',
+                                      color: Colors.white,
+                                      fontSize: 18),
                                 ),
                                 subtitle: Text(
                                   '${item.surahName} • آية ${_toArabicNumbers(item.numberInSurah)} • صفحة ${_toArabicNumbers(item.page)}',
@@ -731,15 +779,15 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
 
   Widget _buildSurahOrnamentHeader(AyahItem firstAyah) {
     final bgColor =
-        _isNightMode ? const Color(0xFF252525) : const Color(0xFFF6EFE0);
+        _isNightMode ? const Color(0xFF252525) : const Color(0xFFF3E8D2);
     final borderColor =
-        _isNightMode ? const Color(0xFFD4AF37) : const Color(0xFF5D4037);
-    final textColor = _isNightMode ? Colors.white : Colors.black;
+        _isNightMode ? const Color(0xFFD4AF37) : const Color(0xFF6D4C41);
+    final textColor = _isNightMode ? Colors.white : const Color(0xFF1B1B1B);
 
     return Column(
       children: [
         Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
+          margin: const EdgeInsets.only(top: 6, bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: bgColor,
@@ -753,6 +801,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  color: _isNightMode ? Colors.black26 : const Color(0xFFFDF8EE),
                   border: Border.all(color: borderColor, width: 1.5),
                 ),
                 child: Column(
@@ -772,7 +821,8 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
               Text(
                 firstAyah.surahName,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontFamily: 'MushafFont',
+                  fontSize: 25,
                   fontWeight: FontWeight.bold,
                   color: textColor,
                 ),
@@ -781,6 +831,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  color: _isNightMode ? Colors.black26 : const Color(0xFFFDF8EE),
                   border: Border.all(color: borderColor, width: 1.5),
                 ),
                 child: Column(
@@ -802,12 +853,13 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
         ),
         if (firstAyah.surahNumber != 1 && firstAyah.surahNumber != 9)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 21,
+                fontFamily: 'MushafFont',
+                fontSize: _fontSize + 2,
                 fontWeight: FontWeight.bold,
                 color: textColor,
               ),
@@ -820,10 +872,11 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   Widget _buildSingleMushafPage(int pageNumber) {
     final ayahs = _pagesMap[pageNumber] ?? [];
     final bgColor =
-        _isNightMode ? const Color(0xFF141414) : const Color(0xFFFFFDF8);
-    final textColor = _isNightMode ? const Color(0xFFECECEC) : Colors.black;
+        _isNightMode ? const Color(0xFF141414) : const Color(0xFFFDF8EE);
+    final textColor =
+        _isNightMode ? const Color(0xFFECECEC) : const Color(0xFF111111);
     final ayahBadgeColor =
-        _isNightMode ? const Color(0xFFD4AF37) : const Color(0xFF6D4C41);
+        _isNightMode ? const Color(0xFFD4AF37) : const Color(0xFF5D4037);
 
     List<Widget> pageContentWidgets = [];
     List<InlineSpan> currentTextSpans = [];
@@ -836,10 +889,11 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
             textDirection: TextDirection.rtl,
             text: TextSpan(
               style: TextStyle(
+                fontFamily: 'MushafFont',
                 fontSize: _fontSize,
                 height: 1.85,
                 color: textColor,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
               children: List.from(currentTextSpans),
             ),
@@ -855,22 +909,16 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
         pageContentWidgets.add(_buildSurahOrnamentHeader(ayah));
       }
 
-      String cleanText = ayah.text;
-      if (ayah.surahNumber != 1 && ayah.numberInSurah == 1) {
-        cleanText = cleanText.replaceFirst(
-          'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ',
-          '',
-        );
-      }
-
-      currentTextSpans.add(TextSpan(text: '$cleanText '));
+      final cleanText = _cleanAyahText(ayah);
+      currentTextSpans.addAll(_buildHighlightedAyahSpans(cleanText, textColor));
       currentTextSpans.add(
         TextSpan(
           text: '﴿${_toArabicNumbers(ayah.numberInSurah)}﴾ ',
           style: TextStyle(
+            fontFamily: 'MushafFont',
             color: ayahBadgeColor,
             fontWeight: FontWeight.bold,
-            fontSize: _fontSize * 0.85,
+            fontSize: _fontSize * 0.88,
           ),
         ),
       );
@@ -878,6 +926,8 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
     flushSpans();
 
     return Container(
+      width: double.infinity,
+      height: double.infinity,
       decoration: BoxDecoration(
         color: bgColor,
         boxShadow: [
@@ -889,16 +939,19 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
         ],
         border: Border(
           left: BorderSide(
-            color: _isNightMode ? Colors.white12 : Colors.brown.withOpacity(0.25),
+            color:
+                _isNightMode ? Colors.white12 : const Color(0xFFD7CCC8),
             width: 1.5,
           ),
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 42, 14, 16),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: pageContentWidgets,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: pageContentWidgets,
+          ),
         ),
       ),
     );
@@ -915,15 +968,16 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        backgroundColor: Color(0xFF141414),
+        backgroundColor: Color(0xFFFDF8EE),
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFFD4AF37)),
+          child: CircularProgressIndicator(color: Color(0xFF5D4037)),
         ),
       );
     }
 
     if (_errorMessage != null) {
       return Scaffold(
+        backgroundColor: const Color(0xFFFDF8EE),
         body: Center(
           child: Text(_errorMessage!,
               style: const TextStyle(fontSize: 18, color: Colors.red)),
@@ -934,12 +988,13 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
     final currentReciter = top50Reciters[_selectedReciterIndex];
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor:
+          _isNightMode ? const Color(0xFF141414) : const Color(0xFFFDF8EE),
       body: GestureDetector(
         onTap: () => setState(() => _showOverlayMenu = !_showOverlayMenu),
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            // صفحات المصحف بتأثير تقليب صفحات الكتاب ثلاثي الأبعاد
             PageView.builder(
               controller: _pageController,
               itemCount: 604,
@@ -963,14 +1018,14 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                     ..setEntry(3, 2, 0.0012)
                     ..rotateY(rotationAngle),
                   child: Stack(
+                    fit: StackFit.expand,
                     children: [
                       _buildSingleMushafPage(index + 1),
-                      // ظل طيّ الصفحة أثناء التقليب
                       if (delta.abs() > 0.01)
                         IgnorePointer(
                           child: Container(
-                            color: Colors.black
-                                .withOpacity((delta.abs() * 0.45).clamp(0.0, 0.45)),
+                            color: Colors.black.withOpacity(
+                                (delta.abs() * 0.45).clamp(0.0, 0.45)),
                           ),
                         ),
                     ],
@@ -979,65 +1034,49 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
               },
             ),
 
-            // الشريط العلوي الشفاف (الجزء | رقم الصفحة | اسم السورة)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.of(context).padding.top + 4,
-                  bottom: 6,
-                  left: 14,
-                  right: 14,
-                ),
-                color: Colors.black.withOpacity(0.82),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'الجزء ${_juzArabicName(_getCurrentJuz())}',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      _toArabicNumbers(_currentPage),
-                      style: const TextStyle(
-                          color: Color(0xFFD4AF37),
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      _getCurrentSurahName(),
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // أيقونة المصحف العائمة في المنتصف عند تفعيل القائمة
             if (_showOverlayMenu)
-              Center(
-                child: IgnorePointer(
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.75),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.menu_book_rounded,
-                        color: Colors.white, size: 42),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.of(context).padding.top + 6,
+                    bottom: 8,
+                    left: 14,
+                    right: 14,
+                  ),
+                  color: Colors.black.withOpacity(0.85),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'الجزء ${_juzArabicName(_getCurrentJuz())}',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        _toArabicNumbers(_currentPage),
+                        style: const TextStyle(
+                            color: Color(0xFFD4AF37),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        _getCurrentSurahName(),
+                        style: const TextStyle(
+                            fontFamily: 'MushafFont',
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
                 ),
               ),
 
-            // شريط التحكم السفلي الأسود الشفاف
             if (_showOverlayMenu)
               Positioned(
                 bottom: 0,
@@ -1054,14 +1093,12 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // الصف الأول: بحث | حفظ علامة | انتقال إلى العلامة | تكبير/تصغير الخط | الإضاءة
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           IconButton(
                             icon: const Icon(Icons.search,
                                 color: Colors.white, size: 22),
-                            tooltip: 'بحث',
                             onPressed: _openSearchModal,
                           ),
                           InkWell(
@@ -1098,7 +1135,6 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                               ],
                             ),
                           ),
-                          // أزرار تكبير وتصغير الخط
                           Row(
                             children: [
                               InkWell(
@@ -1155,7 +1191,6 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                         ],
                       ),
                       const Divider(color: Colors.white24, height: 8),
-                      // الصف الثاني: الفهرس | الأجزاء | الصفحات
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
@@ -1210,7 +1245,6 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                         ],
                       ),
                       const Divider(color: Colors.white24, height: 8),
-                      // الصف الثالث: القراء الـ 50 | تشغيل التلاوة | تحميل بدون نت
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -1290,3 +1324,4 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
     );
   }
 }
+             
