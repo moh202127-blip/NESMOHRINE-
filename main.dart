@@ -633,7 +633,7 @@ class _MushafScreenState extends State<MushafScreen> {
                           onChanged: (val) {
                             if (val != null) {
                               setState(() => _selectedReciterIndex = val);
-                              if (_isPlaying) {
+                            if (_isPlaying) {
                                 _audioPlayer.stop().then((_) => _toggleAudio());
                               }
                             }
