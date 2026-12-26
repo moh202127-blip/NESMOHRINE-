@@ -1,44 +1,58 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: 'zulu'
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.24.0'
           channel: 'stable'
-      - name: Setup Project, Permissions, Name & New Green Cover Icon
+          cache: true
+
+      - name: Prepare Android and Assets
         run: |
-          sudo apt-get update && sudo apt-get install -y python3-pil
-          flutter create --org com.warsh.quran temp_app
-          cp -r temp_app/android temp_app/ios temp_app/test .
-          rm -rf temp_app
-          mkdir -p lib assets
-          [ -f main.dart ] && mv main.dart lib/main.dart
-
-          # تغيير اسم التطبيق وإضافة إذن الإنترنت
-          sed -i 's/android:label="quran_app"/android:label="القرآن الكريم - ورش"/g' android/app/src/main/AndroidManifest.xml
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
-
-          # حذف الأيقونات التكيفية الافتراضية لفرض الأيقونة الجديدة
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-
-          # حفظ صورة الغلاف لشاشة الترحيب
           mkdir -p assets
-          cp app_icon.png assets/cover.png
-          ls -la
+          if [ ! -d "android" ]; then
+            flutter create --org com.quran.warsh --project-name quran_warsh temp_app
+            cp -r temp_app/android .
+            rm -rf temp_app
+          fi
+          if [ -f "app_icon.png" ]; then
+            cp app_icon.png assets/app_icon.png
+          fi
 
-          flutter pub get
-          dart run flutter_launcher_icons
+      - name: Get Flutter dependencies
+        run: flutter pub get
 
-          flutter build apk --release --no-tree-shake-icons
+      - name: Generate Launcher Icons
+        run: |
+          if [ -f "assets/app_icon.png" ]; then
+            dart run flutter_launcher_icons
+          fi
 
-      - uses: actions/upload-artifact@v4
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: quran-warsh-apk
+          name: quran-warsh-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          
