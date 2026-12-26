@@ -33,8 +33,10 @@ jobs:
           flutter create --org com.quran.warsh --project-name quran_warsh temp_app
           cp -r temp_app/android .
           rm -rf temp_app
-          curl -fSL "https://alquran.cloud" -o assets/quran_warsh.json
-          python3 -c "import json; data=json.load(open('assets/quran_warsh.json')); assert len(data['data']['surahs']) == 114"
+          DOMAIN="api.alquran.cloud"
+          ENDPOINT="v1/quran/quran-warsh"
+          curl -fSL -A "Mozilla/5.0" "https://${DOMAIN}/${ENDPOINT}" -o assets/quran_warsh.json
+          python3 -c "import json; data=json.load(open('assets/quran_warsh.json')); assert len(data['data']['surahs']) == 114; print('SUCCESS: 114 Surahs downloaded!')"
 
       - name: Get Flutter dependencies
         run: flutter pub get
@@ -47,3 +49,4 @@ jobs:
         with:
           name: quran-warsh-50-reciters-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          
