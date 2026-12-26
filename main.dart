@@ -328,10 +328,15 @@ class _MushafScreenState extends State<MushafScreen> {
     if (await file.exists()) {
       return file;
     }
-        final pageStr = pageNumber.toString().padLeft(3, '0');
+           final pageStr = pageNumber.toString().padLeft(3, '0');
     final url = Uri.parse('https://ksu.edu.sa');
-
+    final response = await http.get(url);
+    if (response.statusCode == 200) {
+      await file.writeAsBytes(response.bodyBytes);
     }
+    return file;
+  }
+ 
     return file;
   }
 
