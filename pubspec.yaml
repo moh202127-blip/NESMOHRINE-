@@ -1,42 +1,31 @@
 name: quran_warsh
-description: تطبيق القرآن الكريم برواية ورش بدون إنترنت مع 50 قارئاً
+description: القرآن الكريم برواية ورش عن نافع
 publish_to: 'none'
-version: 5.0.0+1
+version: 1.0.0+1
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
-  shared_preferences: ^2.3.2
-  audioplayers: ^6.1.0
-  path_provider: ^2.1.4
-  http: ^1.2.2
+  http: ^1.2.1
+  shared_preferences: ^2.2.3
+  audioplayers: ^6.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
-  flutter_launcher_icons: ^0.14.3
+  flutter_launcher_icons: ^0.13.1
 
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/app_icon.png"
-  adaptive_icon_background: "#0A3622"
+  adaptive_icon_background: "#0B3B2E"
   adaptive_icon_foreground: "assets/app_icon.png"
 
 flutter:
   uses-material-design: true
   assets:
     - assets/
-    - assets/fonts/
-    - assets/quran/
-  fonts:
-    - family: ScheherazadeNew
-      fonts:
-        - asset: assets/fonts/ScheherazadeNew-Regular.ttf
-        - asset: assets/fonts/ScheherazadeNew-Bold.ttf
-          weight: 700
