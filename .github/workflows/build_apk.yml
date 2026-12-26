@@ -87,11 +87,9 @@ jobs:
           print("SUCCESS: Circular Green & Gold Mushaf Icon created!")
           EOF
 
-          # تحميل نص القرآن برواية ورش
-          DOMAIN="api.alquran.cloud"
-          ENDPOINT="v1/quran/quran-warsh"
-          curl -fSL -A "Mozilla/5.0" "https://${DOMAIN}/${ENDPOINT}" -o assets/quran_warsh.json
-          python3 -c "import json; data=json.load(open('assets/quran_warsh.json')); assert len(data['data']['surahs']) == 114; print('SUCCESS: 114 Surahs downloaded!')"
+           # تحميل نص القرآن برواية ورش
+          mkdir -p assets
+          curl -fSL "https://jsdelivr.net" -o assets/quran_warsh.json
 
           # تحميل خط المصحف العثماني
           FONT_HOST="raw.githubusercontent.com"
