@@ -159,64 +159,89 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   }
 
   @override
-  void dispose() {
-    _audioPlayer.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadPreferences() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _currentSurah = prefs.getInt('last_surah') ?? 1;
-      _fontSize = prefs.getDouble('font_size') ?? 26.0;
-      _isNightMode = prefs.getBool('night_mode') ?? false;
-      _bookmarkedSurah = prefs.getInt('bookmarked_surah');
-      final savedReciterId = prefs.getString('reciter_id');
-      if (savedReciterId != null) {
-        _currentReciter = top50Reciters.firstWhere(
-          (r) => r.id == savedReciterId,
-          orElse: () => top50Reciters[0],
-        );
-      }
-    });
-    _checkOfflineAudio();
-  }
-
-  Future<void> _loadSurah(int surahNumber) async {
+    Future<void> _loadSurah(int surahNumber) async {
     setState(() {
       _isLoadingSurah = true;
       _currentSurah = surahNumber;
     });
 
     try {
-      // قراءة ملف السورة من مجلد assets/quran/ (بصيغة 001.json أو 1.json)
       final padded = surahNumber.toString().padLeft(3, '0');
-      String jsonString;
-      try {
-        jsonString = await rootBundle.loadString('assets/quran/$padded.json');
-      } catch (_) {
-        jsonString = await rootBundle.loadString('assets/quran/$surahNumber.json');
+      String? jsonString;
+
+      // 1. محاولة جميع الأسماء الشائعة لملفات السور
+      final possiblePaths = [
+        'assets/quran/$padded.json',
+        'assets/quran/$surahNumber.json',
+        'assets/quran/surah_$surahNumber.json',
+        'assets/quran/surah_$padded.json',
+      ];
+
+      for (final path in possiblePaths) {
+        try {
+          jsonString = await rootBundle.loadString(path);
+          break;
+        } catch (_) {}
+      }
+
+      // 2. البحث التلقائي في قائمة ملفات التطبيق (AssetManifest) إذا كان الاسم مختلفاً
+      if (jsonString == null) {
+        final manifestContent = await rootBundle.loadString('AssetManifest.json');
+        final Map<String, dynamic> manifestMap = json.decode(manifestContent);
+        final matchedKey = manifestMap.keys.firstWhere(
+          (key) =>
+              key.startsWith('assets/quran/') &&
+              key.endsWith('.json') &&
+              RegExp('(^|[^0-9])0*$surahNumber\\.json\$').hasMatch(key),
+          orElse: () => '',
+        );
+        if (matchedKey.isNotEmpty) {
+          jsonString = await rootBundle.loadString(matchedKey);
+        }
+      }
+
+      if (jsonString == null) {
+        throw Exception('File not found');
       }
 
       final data = json.decode(jsonString);
       List<String> loadedAyahs = [];
 
-      if (data is List) {
-        for (var item in data) {
-          loadedAyahs.add(item['text'] ?? item['ayah'] ?? item.toString());
-        }
-      } else if (data is Map) {
-        if (data['ayahs'] is List) {
-          for (var item in data['ayahs']) {
-            loadedAyahs.add(item is Map ? (item['text'] ?? '') : item.toString());
+      // دالة مساعدة لاستخراج نص الآية مهما كان اسم الحقل في ملف JSON
+      void extractAyahs(dynamic node) {
+        if (node is List) {
+          for (var item in node) {
+            if (item is String) {
+              loadedAyahs.add(item);
+            } else if (item is Map) {
+              final text = item['text'] ??
+                  item['ayah'] ??
+                  item['aya_text'] ??
+                  item['content'] ??
+                  item['uthmani'] ??
+                  item['warsh'];
+              if (text != null) loadedAyahs.add(text.toString());
+            }
           }
-        } else if (data['verse'] is Map) {
-          (data['verse'] as Map).forEach((_, v) => loadedAyahs.add(v.toString()));
+        } else if (node is Map) {
+          if (node['ayahs'] != null) {
+            extractAyahs(node['ayahs']);
+          } else if (node['verses'] != null) {
+            extractAyahs(node['verses']);
+          } else if (node['verse'] is Map) {
+            (node['verse'] as Map).forEach((_, v) => loadedAyahs.add(v.toString()));
+          } else if (node['data'] != null) {
+            extractAyahs(node['data']);
+          }
         }
       }
 
+      extractAyahs(data);
+
       setState(() {
-        _ayahs = loadedAyahs.isNotEmpty ? loadedAyahs : ['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'];
+        _ayahs = loadedAyahs.isNotEmpty
+            ? loadedAyahs
+            : ['تم العثور على الملف ولكن لم يتم التعرف على صيغة الآيات بداخله'];
         _isLoadingSurah = false;
       });
 
@@ -225,7 +250,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
       await _checkOfflineAudio();
     } catch (e) {
       setState(() {
-        _ayahs = ['تعذر تحميل نص السورة رقم $surahNumber. تأكد من وجود ملفات القرآن في assets/quran/'];
+        _ayahs = ['تعذر تحميل السورة رقم $surahNumber. تأكد من تعريف assets/quran/ في pubspec.yaml'];
         _isLoadingSurah = false;
       });
     }
