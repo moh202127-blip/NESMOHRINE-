@@ -227,9 +227,10 @@ class _MushafBookScreenState extends State<MushafBookScreen> {
 
   // رابط صفحات مصحف ورش عالية الدقة (مجمع الملك فهد)
   String _getWarshPageUrl(int pageNum) {
-    final padded = pageNum.toString().padLeft(3, '0');
-    return 'https://ksu.edu.sa';
-  }
+  final padded = pageNum.toString().padLeft(3, '0');
+  return 'https://githubusercontent.com';
+}
+
 
   // معرفة رقم السورة الحالية بناءً على الصفحة المفتوحة
   int _getCurrentSurahNumber() {
