@@ -240,6 +240,7 @@ Future<void> _downloadAllPages() async {
   if (_isDownloadingAll) return;
   setState(() {
     _isDownloadingAll = true;
+    bool _showControls = true;
     _downloadedCount = 0;
   });
 
@@ -539,10 +540,11 @@ Future<void> _downloadAllPages() async {
                 0, 0, 0, 1, 0,
               ])
             : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
-        child: Center(
-          child: CachedNetworkImage(
-            imageUrl: _getWarshPageUrl(pageNum),
-            fit: BoxFit.contain,
+                child: CachedNetworkImage(
+          imageUrl: _getWarshPageUrl(pageNum),
+          width: double.infinity,
+          height: double.infinity,
+          fit: BoxFit.fill,
             placeholder: (context, url) => const Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -572,7 +574,8 @@ Future<void> _downloadAllPages() async {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: _isNightMode ? Colors.black : const Color(0xFFFFFBF0),
+        backgroundColor: 
+        _isNightMode ? Colors.black : const Color(0xFFFFFBE6),
         body: Stack(
           children: [
             // 1. عارض الكتاب التفاعلي بتأثير تقليب الصفحات 3D
@@ -580,8 +583,8 @@ Future<void> _downloadAllPages() async {
               onTap: () => setState(() => _showMenus = !_showMenus),
               child: PageFlipWidget(
                 key: _bookKey,
-                backgroundColor:
-                    _isNightMode ? Colors.black : const Color(0xFFFFFBF0),
+                backgroundColor: 
+                _isNightMode ? Colors.black : const Color(0xFFFFFBE6),
                 lastPage: Container(
                   color: const Color(0xFF0B3B2E),
                   child: const Center(
