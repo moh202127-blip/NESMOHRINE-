@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:page_flip/page_flip.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:page_flip/page_flip.dart';
+import 'package:audioplayers/audioplayers.dart';
 
-void main() => runApp(const QuranWarshApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  runApp(const QuranWarshApp());
+}
 
 class QuranWarshApp extends StatelessWidget {
   const QuranWarshApp({super.key});
@@ -13,211 +18,238 @@ class QuranWarshApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'مصحف ورش عن نافع',
       debugShowCheckedModeBanner: false,
-      title: ' المصحف الشريف ',
-      theme: ThemeData.dark(),
-      home: const MushafBookScreen(),
+      theme: ThemeData(
+        primarySwatch: Colors.teal,
+      ),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: QuranReaderScreen(),
+      ),
     );
   }
 }
 
-class MushafBookScreen extends StatefulWidget {
-  const MushafBookScreen({super.key});
+class SurahInfo {
+  final int number;
+  final String name;
+  final int startPage;
+  final String type;
 
-  @override
-  State<MushafBookScreen> createState() => _MushafBookScreenState();
+  const SurahInfo(this.number, this.name, this.startPage, this.type);
 }
 
-class _MushafBookScreenState extends State<MushafBookScreen> {
-  final GlobalKey<PageFlipWidgetState> _bookKey = GlobalKey<PageFlipWidgetState>();
+class ReciterInfo {
+  final String name;
+  final String riwayah;
+  final String folder;
+
+  const ReciterInfo(this.name, this.riwayah, this.folder);
+}
+
+// قائمة أفضل 50 قارئاً وتلاوة (مقسمة بالصفحات 001 إلى 604)
+const List<ReciterInfo> top50Reciters = [
+  ReciterInfo('الشيخ ياسين الجزائري', 'ورش عن نافع', 'warsh/yassin_al_jazaery_64kbps'),
+  ReciterInfo('الشيخ إبراهيم الدوسري', 'ورش عن نافع', 'warsh/warsh_ibrahim_aldosary_128kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد', 'ورش عن نافع', 'warsh/warsh_Abdul_Basit_128kbps'),
+  ReciterInfo('الشيخ مشاري راشد العفاسي (جودة عالية)', 'حفص عن عاصم', 'Alafasy_128kbps'),
+  ReciterInfo('الشيخ مشاري راشد العفاسي (متوسطة)', 'حفص عن عاصم', 'Alafasy_64kbps'),
+  ReciterInfo('الشيخ عبد الرحمن السديس (جودة عالية)', 'حفص عن عاصم', 'Abdurrahmaan_As-Sudais_192kbps'),
+  ReciterInfo('الشيخ عبد الرحمن السديس (متوسطة)', 'حفص عن عاصم', 'Abdurrahmaan_As-Sudais_64kbps'),
+  ReciterInfo('الشيخ سعود الشريم (جودة عالية)', 'حفص عن عاصم', 'Saood_ash-Shuraym_128kbps'),
+  ReciterInfo('الشيخ سعود الشريم (متوسطة)', 'حفص عن عاصم', 'Saood_ash-Shuraym_64kbps'),
+  ReciterInfo('الشيخ ماهر المعيقلي (جودة عالية)', 'حفص عن عاصم', 'MaherAlMuaiqly128kbps'),
+  ReciterInfo('الشيخ ماهر المعيقلي (متوسطة)', 'حفص عن عاصم', 'Maher_AlMuaiqly_64kbps'),
+  ReciterInfo('الشيخ سعد الغامدي', 'حفص عن عاصم', 'Ghamadi_40kbps'),
+  ReciterInfo('الشيخ ياسر الدوسري', 'حفص عن عاصم', 'Yasser_Ad-Dussary_128kbps'),
+  ReciterInfo('الشيخ ناصر القطامي', 'حفص عن عاصم', 'Nasser_Alqatami_128kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مرتل 128)', 'حفص عن عاصم', 'Husary_128kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مرتل 64)', 'حفص عن عاصم', 'Husary_64kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مجود 128)', 'حفص عن عاصم', 'Husary_128kbps_Mujawwad'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مجود 64)', 'حفص عن عاصم', 'Husary_Mujawwad_64kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (المعلم)', 'حفص عن عاصم', 'Husary_Muallim_128kbps'),
+  ReciterInfo('الشيخ محمد صديق المنشاوي (مرتل)', 'حفص عن عاصم', 'Minshawy_Murattal_128kbps'),
+  ReciterInfo('الشيخ محمد صديق المنشاوي (مجود 192)', 'حفص عن عاصم', 'Minshawy_Mujawwad_192kbps'),
+  ReciterInfo('الشيخ محمد صديق المنشاوي (مجود 64)', 'حفص عن عاصم', 'Minshawy_Mujawwad_64kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مرتل 192)', 'حفص عن عاصم', 'Abdul_Basit_Murattal_192kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مرتل 64)', 'حفص عن عاصم', 'Abdul_Basit_Murattal_64kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مجود)', 'حفص عن عاصم', 'Abdul_Basit_Mujawwad_128kbps'),
+  ReciterInfo('الشيخ أبو بكر الشاطري (جودة عالية)', 'حفص عن عاصم', 'Abu_Bakr_Ash-Shaatree_128kbps'),
+  ReciterInfo('الشيخ أبو بكر الشاطري (متوسطة)', 'حفص عن عاصم', 'Abu_Bakr_Ash-Shaatree_64kbps'),
+  ReciterInfo('الشيخ أحمد بن علي العجمي (128)', 'حفص عن عاصم', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
+  ReciterInfo('الشيخ أحمد بن علي العجمي (64)', 'حفص عن عاصم', 'Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com'),
+  ReciterInfo('الشيخ علي بن عبد الرحمن الحذيفي (128)', 'حفص عن عاصم', 'Hudhaify_128kbps'),
+  ReciterInfo('الشيخ علي بن عبد الرحمن الحذيفي (64)', 'حفص عن عاصم', 'Hudhaify_64kbps'),
+  ReciterInfo('الشيخ محمد أيوب (جودة عالية)', 'حفص عن عاصم', 'Muhammad_Ayyoub_128kbps'),
+  ReciterInfo('الشيخ محمد أيوب (متوسطة)', 'حفص عن عاصم', 'Muhammad_Ayyoub_64kbps'),
+  ReciterInfo('الشيخ محمد جبريل (جودة عالية)', 'حفص عن عاصم', 'Muhammad_Jibreel_128kbps'),
+  ReciterInfo('الشيخ محمد جبريل (متوسطة)', 'حفص عن عاصم', 'Muhammad_Jibreel_64kbps'),
+  ReciterInfo('الشيخ هاني الرفاعي (جودة عالية)', 'حفص عن عاصم', 'Hani_Rifai_192kbps'),
+  ReciterInfo('الشيخ هاني الرفاعي (متوسطة)', 'حفص عن عاصم', 'Hani_Rifai_64kbps'),
+  ReciterInfo('الشيخ عبد الله بصفر (جودة عالية)', 'حفص عن عاصم', 'Abdullah_Basfar_192kbps'),
+  ReciterInfo('الشيخ عبد الله بصفر (متوسطة)', 'حفص عن عاصم', 'Abdullah_Basfar_64kbps'),
+  ReciterInfo('الشيخ عبد الله عواد الجهني', 'حفص عن عاصم', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps'),
+  ReciterInfo('الشيخ صلاح البدير', 'حفص عن عاصم', 'Salah_Al_Budair_128kbps'),
+  ReciterInfo('الشيخ عبد المحسن القاسم', 'حفص عن عاصم', 'Muhsin_Al_Qasim_192kbps'),
+  ReciterInfo('الشيخ صلاح بو خاطر', 'حفص عن عاصم', 'Salaah_AbdulRahman_Bukhatir_128kbps'),
+  ReciterInfo('الشيخ عبد الله المطرود', 'حفص عن عاصم', 'Abdullah_Matroud_128kbps'),
+  ReciterInfo('الشيخ محمد محمود الطبلاوي (128)', 'حفص عن عاصم', 'Mohammad_al_Tablaway_128kbps'),
+  ReciterInfo('الشيخ محمد محمود الطبلاوي (64)', 'حفص عن عاصم', 'Mohammad_al_Tablaway_64kbps'),
+  ReciterInfo('الشيخ أحمد نعينع', 'حفص عن عاصم', 'Ahmed_Neana_128kbps'),
+  ReciterInfo('الشيخ خليفة الطنيجي', 'حفص عن عاصم', 'khalefa_al_tunaiji_64kbps'),
+  ReciterInfo('الشيخ محمود علي البنا', 'حفص عن عاصم', 'mahmoud_ali_al_banna_32kbps'),
+  ReciterInfo('الشيخ خالد عبد الله القحطاني', 'حفص عن عاصم', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
+];
+
+// فهرس السور الـ 114 مطابق لصفحات مصحف ورش (604 صفحات)
+const List<SurahInfo> surahsList = [
+  SurahInfo(1, 'الفاتحة', 1, 'مكية'),
+  SurahInfo(2, 'البقرة', 2, 'مدنية'),
+  SurahInfo(3, 'آل عمران', 50, 'مدنية'),
+  SurahInfo(4, 'النساء', 77, 'مدنية'),
+  SurahInfo(5, 'المائدة', 106, 'مدنية'),
+  SurahInfo(6, 'الأنعام', 128, 'مكية'),
+  SurahInfo(7, 'الأعراف', 151, 'مكية'),
+  SurahInfo(8, 'الأنفال', 177, 'مدنية'),
+  SurahInfo(9, 'التوبة', 187, 'مدنية'),
+  SurahInfo(10, 'يونس', 208, 'مكية'),
+  SurahInfo(11, 'هود', 221, 'مكية'),
+  SurahInfo(12, 'يوسف', 235, 'مكية'),
+  SurahInfo(13, 'الرعد', 249, 'مدنية'),
+  SurahInfo(14, 'إبراهيم', 255, 'مكية'),
+  SurahInfo(15, 'الحجر', 262, 'مكية'),
+  SurahInfo(16, 'النحل', 267, 'مكية'),
+  SurahInfo(17, 'الإسراء', 282, 'مكية'),
+  SurahInfo(18, 'الكهف', 293, 'مكية'),
+  SurahInfo(19, 'مريم', 305, 'مكية'),
+  SurahInfo(20, 'طه', 312, 'مكية'),
+  SurahInfo(21, 'الأنبياء', 322, 'مكية'),
+  SurahInfo(22, 'الحج', 332, 'مدنية'),
+  SurahInfo(23, 'المؤمنون', 342, 'مكية'),
+  SurahInfo(24, 'النور', 350, 'مدنية'),
+  SurahInfo(25, 'الفرقان', 359, 'مكية'),
+  SurahInfo(26, 'الشعراء', 367, 'مكية'),
+  SurahInfo(27, 'النمل', 377, 'مكية'),
+  SurahInfo(28, 'القصص', 385, 'مكية'),
+  SurahInfo(29, 'العنكبوت', 396, 'مكية'),
+  SurahInfo(30, 'الروم', 404, 'مكية'),
+  SurahInfo(31, 'لقمان', 411, 'مكية'),
+  SurahInfo(32, 'السجدة', 415, 'مكية'),
+  SurahInfo(33, 'الأحزاب', 418, 'مدنية'),
+  SurahInfo(34, 'سبأ', 428, 'مكية'),
+  SurahInfo(35, 'فاطر', 434, 'مكية'),
+  SurahInfo(36, 'يس', 440, 'مكية'),
+  SurahInfo(37, 'الصافات', 446, 'مكية'),
+  SurahInfo(38, 'ص', 453, 'مكية'),
+  SurahInfo(39, 'الزمر', 458, 'مكية'),
+  SurahInfo(40, 'غافر', 467, 'مكية'),
+  SurahInfo(41, 'فصلت', 477, 'مكية'),
+  SurahInfo(42, 'الشورى', 483, 'مكية'),
+  SurahInfo(43, 'الزخرف', 489, 'مكية'),
+  SurahInfo(44, 'الدخان', 496, 'مكية'),
+  SurahInfo(45, 'الجاثية', 499, 'مكية'),
+  SurahInfo(46, 'الأحقاف', 502, 'مكية'),
+  SurahInfo(47, 'محمد', 507, 'مدنية'),
+  SurahInfo(48, 'الفتح', 511, 'مدنية'),
+  SurahInfo(49, 'الحجرات', 515, 'مدنية'),
+  SurahInfo(50, 'ق', 518, 'مكية'),
+  SurahInfo(51, 'الذاريات', 520, 'مكية'),
+  SurahInfo(52, 'الطور', 523, 'مكية'),
+  SurahInfo(53, 'النجم', 526, 'مكية'),
+  SurahInfo(54, 'القمر', 528, 'مكية'),
+  SurahInfo(55, 'الرحمن', 531, 'مدنية'),
+  SurahInfo(56, 'الواقعة', 534, 'مكية'),
+  SurahInfo(57, 'الحديد', 537, 'مدنية'),
+  SurahInfo(58, 'المجادلة', 542, 'مدنية'),
+  SurahInfo(59, 'الحشر', 545, 'مدنية'),
+  SurahInfo(60, 'الممتحنة', 549, 'مدنية'),
+  SurahInfo(61, 'الصف', 551, 'مدنية'),
+  SurahInfo(62, 'الجمعة', 553, 'مدنية'),
+  SurahInfo(63, 'المنافقون', 554, 'مدنية'),
+  SurahInfo(64, 'التغابن', 556, 'مدنية'),
+  SurahInfo(65, 'الطلاق', 558, 'مدنية'),
+  SurahInfo(66, 'التحريم', 560, 'مدنية'),
+  SurahInfo(67, 'الملك', 562, 'مكية'),
+  SurahInfo(68, 'القلم', 564, 'مكية'),
+  SurahInfo(69, 'الحاقة', 566, 'مكية'),
+  SurahInfo(70, 'المعارج', 568, 'مكية'),
+  SurahInfo(71, 'نوح', 570, 'مكية'),
+  SurahInfo(72, 'الجن', 572, 'مكية'),
+  SurahInfo(73, 'المزمل', 574, 'مكية'),
+  SurahInfo(74, 'المدثر', 575, 'مكية'),
+  SurahInfo(75, 'القيامة', 577, 'مكية'),
+  SurahInfo(76, 'الإنسان', 578, 'مدنية'),
+  SurahInfo(77, 'المرسلات', 580, 'مكية'),
+  SurahInfo(78, 'النبأ', 582, 'مكية'),
+  SurahInfo(79, 'النازعات', 583, 'مكية'),
+  SurahInfo(80, 'عبس', 585, 'مكية'),
+  SurahInfo(81, 'التكوير', 586, 'مكية'),
+  SurahInfo(82, 'الانفطار', 587, 'مكية'),
+  SurahInfo(83, 'المطففين', 587, 'مكية'),
+  SurahInfo(84, 'الانشقاق', 589, 'مكية'),
+  SurahInfo(85, 'البروج', 590, 'مكية'),
+  SurahInfo(86, 'الطارق', 591, 'مكية'),
+  SurahInfo(87, 'الأعلى', 591, 'مكية'),
+  SurahInfo(88, 'الغاشية', 592, 'مكية'),
+  SurahInfo(89, 'الفجر', 593, 'مكية'),
+  SurahInfo(90, 'البلد', 594, 'مكية'),
+  SurahInfo(91, 'الشمس', 595, 'مكية'),
+  SurahInfo(92, 'الليل', 595, 'مكية'),
+  SurahInfo(93, 'الضحى', 596, 'مكية'),
+  SurahInfo(94, 'الشرح', 596, 'مكية'),
+  SurahInfo(95, 'التين', 597, 'مكية'),
+  SurahInfo(96, 'العلق', 597, 'مكية'),
+  SurahInfo(97, 'القدر', 598, 'مكية'),
+  SurahInfo(98, 'البينة', 598, 'مدنية'),
+  SurahInfo(99, 'الزلزلة', 599, 'مدنية'),
+  SurahInfo(100, 'العاديات', 599, 'مكية'),
+  SurahInfo(101, 'القارعة', 600, 'مكية'),
+  SurahInfo(102, 'التكاثر', 600, 'مكية'),
+  SurahInfo(103, 'العصر', 601, 'مكية'),
+  SurahInfo(104, 'الهمزة', 601, 'مكية'),
+  SurahInfo(105, 'الفيل', 601, 'مكية'),
+  SurahInfo(106, 'قريش', 602, 'مكية'),
+  SurahInfo(107, 'الماعون', 602, 'مكية'),
+  SurahInfo(108, 'الكوثر', 602, 'مكية'),
+  SurahInfo(109, 'الكافرون', 603, 'مكية'),
+  SurahInfo(110, 'النصر', 603, 'مدنية'),
+  SurahInfo(111, 'المسد', 603, 'مكية'),
+  SurahInfo(112, 'الإخلاص', 604, 'مكية'),
+  SurahInfo(113, 'الفلق', 604, 'مكية'),
+  SurahInfo(114, 'الناس', 604, 'مكية'),
+];
+
+class QuranReaderScreen extends StatefulWidget {
+  const QuranReaderScreen({super.key});
+
+  @override
+  State<QuranReaderScreen> createState() => _QuranReaderScreenState();
+}
+
+class _QuranReaderScreenState extends State<QuranReaderScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   int _currentPage = 1;
-  int? _bookmarkedPage;
-  bool _showMenus = true;
+  int _initialPageIndex = 0;
+  int _flipKeyCounter = 0;
   bool _isNightMode = false;
-  bool _isPlaying = false;
+  bool _showControls = true;
+  int _bookmarkedPage = 1;
+
+  // حالة التحميل والحفظ التلقائي للمصحف في الخلفية
+  int _cachedPagesCount = 0;
+  bool _isAutoSyncRunning = false;
+
   int _selectedReciterIndex = 0;
-
-  // قائمة 50 قارئاً بروابط مباشرة من mp3quran.net (تبدأ بقراء رواية ورش)
-  final List<Map<String, String>> _reciters = [
-    {'name': 'ياسين الجزائري (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'العيون الكوشي (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'عمر القزابري (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الباسط عبد الصمد (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'محمود خليل الحصري (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'رشيد بلعالية (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'محمد سيد حاج (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'إبراهيم الدوسري (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الحميد احساين (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'معاذ الدويك (ورش)', 'url': 'https://mp3quran.net'},
-    {'name': 'مشاري راشد العفاسي', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الرحمن السديس', 'url': 'https://mp3quran.net'},
-    {'name': 'سعود الشريم', 'url': 'https://mp3quran.net'},
-    {'name': 'ماهر المعيقلي', 'url': 'https://mp3quran.net'},
-    {'name': 'سعد الغامدي', 'url': 'https://mp3quran.net'},
-    {'name': 'ياسر الدوسري', 'url': 'https://mp3quran.net'},
-    {'name': 'ناصر القطامي', 'url': 'https://mp3quran.net'},
-    {'name': 'أحمد بن علي العجمي', 'url': 'https://mp3quran.net'},
-    {'name': 'فارس عباد', 'url': 'https://mp3quran.net'},
-    {'name': 'محمد صديق المنشاوي', 'url': 'https://mp3quran.net'},
-    {'name': 'محمود علي البنا', 'url': 'https://mp3quran.net'},
-    {'name': 'مصطفى إسماعيل', 'url': 'https://mp3quran.net'},
-    {'name': 'علي جابر', 'url': 'https://mp3quran.net'},
-    {'name': 'محمد أيوب', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الله بصفر', 'url': 'https://mp3quran.net'},
-    {'name': 'أبو بكر الشاطري', 'url': 'https://mp3quran.net'},
-    {'name': 'هاني الرفاعي', 'url': 'https://mp3quran.net'},
-    {'name': 'خالد الجليل', 'url': 'https://mp3quran.net'},
-    {'name': 'إدريس أبكر', 'url': 'https://mp3quran.net'},
-    {'name': 'بندر بليلة', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الله الجهني', 'url': 'https://mp3quran.net'},
-    {'name': 'صلاح بو خاطر', 'url': 'https://mp3quran.net'},
-    {'name': 'علي الحذيفي', 'url': 'https://mp3quran.net'},
-    {'name': 'إبراهيم الأخضر', 'url': 'https://mp3quran.net'},
-    {'name': 'محمد جبريل', 'url': 'https://mp3quran.net'},
-    {'name': 'محمد اللحيدان', 'url': 'https://mp3quran.net'},
-    {'name': 'توفيق الصايغ', 'url': 'https://mp3quran.net'},
-    {'name': 'خالد القحطاني', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الودود حنيف', 'url': 'https://mp3quran.net'},
-    {'name': 'عادل الكلباني', 'url': 'https://mp3quran.net'},
-    {'name': 'صلاح البدير', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد المحسن القاسم', 'url': 'https://mp3quran.net'},
-    {'name': 'حسين آل الشيخ', 'url': 'https://mp3quran.net'},
-    {'name': 'عبد الباري الثبيتي', 'url': 'https://mp3quran.net'},
-    {'name': 'ماجد الزامل', 'url': 'https://mp3quran.net'},
-    {'name': 'نبيل الرفاعي', 'url': 'https://mp3quran.net'},
-    {'name': 'أحمد نعينع', 'url': 'https://mp3quran.net'},
-    {'name': 'محمود الشيمي', 'url': 'https://mp3quran.net'},
-    {'name': 'هزاع البلوشي', 'url': 'https://mp3quran.net'},
-    {'name': 'إسلام صبحي', 'url': 'https://mp3quran.net'},
-  ];
-
-  // فهرس السور الـ 114 كاملة بأرقام الصفحات
-  final List<Map<String, dynamic>> _surahs = [
-    {'num': 1, 'name': 'سورة الفاتحة', 'page': 1},
-    {'num': 2, 'name': 'سورة البقرة', 'page': 2},
-    {'num': 3, 'name': 'سورة آل عمران', 'page': 50},
-    {'num': 4, 'name': 'سورة النساء', 'page': 77},
-    {'num': 5, 'name': 'سورة المائدة', 'page': 106},
-    {'num': 6, 'name': 'سورة الأنعام', 'page': 128},
-    {'num': 7, 'name': 'سورة الأعراف', 'page': 151},
-    {'num': 8, 'name': 'سورة الأنفال', 'page': 177},
-    {'num': 9, 'name': 'سورة التوبة', 'page': 187},
-    {'num': 10, 'name': 'سورة يونس', 'page': 208},
-    {'num': 11, 'name': 'سورة هود', 'page': 221},
-    {'num': 12, 'name': 'سورة يوسف', 'page': 235},
-    {'num': 13, 'name': 'سورة الرعد', 'page': 249},
-    {'num': 14, 'name': 'سورة إبراهيم', 'page': 255},
-    {'num': 15, 'name': 'سورة الحجر', 'page': 262},
-    {'num': 16, 'name': 'سورة النحل', 'page': 267},
-    {'num': 17, 'name': 'سورة الإسراء', 'page': 282},
-    {'num': 18, 'name': 'سورة الكهف', 'page': 293},
-    {'num': 19, 'name': 'سورة مريم', 'page': 305},
-    {'num': 20, 'name': 'سورة طه', 'page': 312},
-    {'num': 21, 'name': 'سورة الأنبياء', 'page': 322},
-    {'num': 22, 'name': 'سورة الحج', 'page': 332},
-    {'num': 23, 'name': 'سورة المؤمنون', 'page': 342},
-    {'num': 24, 'name': 'سورة النور', 'page': 350},
-    {'num': 25, 'name': 'سورة الفرقان', 'page': 359},
-    {'num': 26, 'name': 'سورة الشعراء', 'page': 367},
-    {'num': 27, 'name': 'سورة النمل', 'page': 377},
-    {'num': 28, 'name': 'سورة القصص', 'page': 385},
-    {'num': 29, 'name': 'سورة العنكبوت', 'page': 396},
-    {'num': 30, 'name': 'سورة الروم', 'page': 404},
-    {'num': 31, 'name': 'سورة لقمان', 'page': 411},
-    {'num': 32, 'name': 'سورة السجدة', 'page': 415},
-    {'num': 33, 'name': 'سورة الأحزاب', 'page': 418},
-    {'num': 34, 'name': 'سورة سبأ', 'page': 428},
-    {'num': 35, 'name': 'سورة فاطر', 'page': 434},
-    {'num': 36, 'name': 'سورة يس', 'page': 440},
-    {'num': 37, 'name': 'سورة الصافات', 'page': 446},
-    {'num': 38, 'name': 'سورة ص', 'page': 453},
-    {'num': 39, 'name': 'سورة الزمر', 'page': 458},
-    {'num': 40, 'name': 'سورة غافر', 'page': 467},
-    {'num': 41, 'name': 'سورة فصلت', 'page': 477},
-    {'num': 42, 'name': 'سورة الشورى', 'page': 483},
-    {'num': 43, 'name': 'سورة الزخرف', 'page': 489},
-    {'num': 44, 'name': 'سورة الدخان', 'page': 496},
-    {'num': 45, 'name': 'سورة الجاثية', 'page': 499},
-    {'num': 46, 'name': 'سورة الأحقاف', 'page': 502},
-    {'num': 47, 'name': 'سورة محمد', 'page': 507},
-    {'num': 48, 'name': 'سورة الفتح', 'page': 511},
-    {'num': 49, 'name': 'سورة الحجرات', 'page': 515},
-    {'num': 50, 'name': 'سورة ق', 'page': 518},
-    {'num': 51, 'name': 'سورة الذاريات', 'page': 520},
-    {'num': 52, 'name': 'سورة الطور', 'page': 523},
-    {'num': 53, 'name': 'سورة النجم', 'page': 526},
-    {'num': 54, 'name': 'سورة القمر', 'page': 528},
-    {'num': 55, 'name': 'سورة الرحمن', 'page': 531},
-    {'num': 56, 'name': 'سورة الواقعة', 'page': 534},
-    {'num': 57, 'name': 'سورة الحديد', 'page': 537},
-    {'num': 58, 'name': 'سورة المجادلة', 'page': 542},
-    {'num': 59, 'name': 'سورة الحشر', 'page': 545},
-    {'num': 60, 'name': 'سورة الممتحنة', 'page': 549},
-    {'num': 61, 'name': 'سورة الصف', 'page': 551},
-    {'num': 62, 'name': 'سورة الجمعة', 'page': 553},
-    {'num': 63, 'name': 'سورة المنافقون', 'page': 554},
-    {'num': 64, 'name': 'سورة التغابن', 'page': 556},
-    {'num': 65, 'name': 'سورة الطلاق', 'page': 558},
-    {'num': 66, 'name': 'سورة التحريم', 'page': 560},
-    {'num': 67, 'name': 'سورة الملك', 'page': 562},
-    {'num': 68, 'name': 'سورة القلم', 'page': 564},
-    {'num': 69, 'name': 'سورة الحاقة', 'page': 566},
-    {'num': 70, 'name': 'سورة المعارج', 'page': 568},
-    {'num': 71, 'name': 'سورة نوح', 'page': 570},
-    {'num': 72, 'name': 'سورة الجن', 'page': 572},
-    {'num': 73, 'name': 'سورة المزمل', 'page': 574},
-    {'num': 74, 'name': 'سورة المدثر', 'page': 575},
-    {'num': 75, 'name': 'سورة القيامة', 'page': 577},
-    {'num': 76, 'name': 'سورة الإنسان', 'page': 578},
-    {'num': 77, 'name': 'سورة المرسلات', 'page': 580},
-    {'num': 78, 'name': 'سورة النبأ', 'page': 582},
-    {'num': 79, 'name': 'سورة النازعات', 'page': 583},
-    {'num': 80, 'name': 'سورة عبس', 'page': 585},
-    {'num': 81, 'name': 'سورة التكوير', 'page': 586},
-    {'num': 82, 'name': 'سورة الانفطار', 'page': 587},
-    {'num': 83, 'name': 'سورة المطففين', 'page': 587},
-    {'num': 84, 'name': 'سورة الانشقاق', 'page': 589},
-    {'num': 85, 'name': 'سورة البروج', 'page': 590},
-    {'num': 86, 'name': 'سورة الطارق', 'page': 591},
-    {'num': 87, 'name': 'سورة الأعلى', 'page': 591},
-    {'num': 88, 'name': 'سورة الغاشية', 'page': 592},
-    {'num': 89, 'name': 'سورة الفجر', 'page': 593},
-    {'num': 90, 'name': 'سورة البلد', 'page': 594},
-    {'num': 91, 'name': 'سورة الشمس', 'page': 595},
-    {'num': 92, 'name': 'سورة الليل', 'page': 595},
-    {'num': 93, 'name': 'سورة الضحى', 'page': 596},
-    {'num': 94, 'name': 'سورة الشرح', 'page': 596},
-    {'num': 95, 'name': 'سورة التين', 'page': 597},
-    {'num': 96, 'name': 'سورة العلق', 'page': 597},
-    {'num': 97, 'name': 'سورة القدر', 'page': 598},
-    {'num': 98, 'name': 'سورة البينة', 'page': 598},
-    {'num': 99, 'name': 'سورة الزلزلة', 'page': 599},
-    {'num': 100, 'name': 'سورة العاديات', 'page': 599},
-    {'num': 101, 'name': 'سورة القارعة', 'page': 600},
-    {'num': 102, 'name': 'سورة التكاثر', 'page': 600},
-    {'num': 103, 'name': 'سورة العصر', 'page': 601},
-    {'num': 104, 'name': 'سورة الهمزة', 'page': 601},
-    {'num': 105, 'name': 'سورة الفيل', 'page': 601},
-    {'num': 106, 'name': 'سورة قريش', 'page': 602},
-    {'num': 107, 'name': 'سورة الماعون', 'page': 602},
-    {'num': 108, 'name': 'سورة الكوثر', 'page': 602},
-    {'num': 109, 'name': 'سورة الكافرون', 'page': 603},
-    {'num': 110, 'name': 'سورة النصر', 'page': 603},
-    {'num': 111, 'name': 'سورة المسد', 'page': 603},
-    {'num': 112, 'name': 'سورة الإخلاص', 'page': 604},
-    {'num': 113, 'name': 'سورة الفلق', 'page': 604},
-    {'num': 114, 'name': 'سورة الناس', 'page': 604},
-  ];
+  bool _isPlaying = false;
+  bool _isAudioLoading = false;
 
   @override
   void initState() {
     super.initState();
     _loadSavedData();
-    _audioPlayer.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _isPlaying = false);
-    });
+    _setupAudioListeners();
   }
 
   @override
@@ -226,311 +258,458 @@ class _MushafBookScreenState extends State<MushafBookScreen> {
     super.dispose();
   }
 
-  // رابط صفحات مصحف ورش عالية الدقة (مجمع الملك فهد)
-String _getWarshPageUrl(int pageNum) {
-  final padded = pageNum.toString().padLeft(3, '0');
-  const host = 'raw.' 'githubusercontent.com';
-  const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
-  return 'https://$host/$path/$padded.png';
-}
-bool _isDownloadingAll = false;
-int _downloadedCount = 0;
-
-Future<void> _downloadAllPages() async {
-  if (_isDownloadingAll) return;
-  setState(() {
-    _isDownloadingAll = true;
-    bool _showControls = true;
-    _downloadedCount = 0;
-  });
-
-  final cacheManager = DefaultCacheManager();
-
-  for (int page = 1; page <= 604; page++) {
-    if (!mounted) break;
-    try {
-      final url = _getWarshPageUrl(page);
-      // يتحقق إن كانت الصفحة محملة مسبقاً؛ وإلا يحملها ويحفظها
-      final fileInfo = await cacheManager.getFileFromCache(url);
-      if (fileInfo == null) {
-        await cacheManager.downloadFile(url);
+  void _setupAudioListeners() {
+    _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (mounted) {
+        setState(() {
+          _isPlaying = (state == PlayerState.playing);
+        });
       }
-    } catch (_) {
-      // تجاوز الصفحة في حال انقطاع مؤقت وإكمال البقية
-    }
-
-    if (mounted) {
-      setState(() {
-        _downloadedCount = page;
-      });
-    }
-  }
-
-  if (mounted) {
-    setState(() {
-      _isDownloadingAll = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تم تحميل جميع صفحات المصحف للعمل بدون إنترنت'),
-      ),
-    );
-  }
-}
 
-
-  // معرفة رقم السورة الحالية بناءً على الصفحة المفتوحة
-  int _getCurrentSurahNumber() {
-    int surahNum = 1;
-    for (var s in _surahs) {
-      if (_currentPage >= s['page']) {
-        surahNum = s['num'];
+    _audioPlayer.onPlayerComplete.listen((_) {
+      if (_currentPage < 604) {
+        final nextPage = _currentPage + 1;
+        _goToPage(nextPage);
+        _playOrPausePageAudio(forcePlayPage: nextPage);
       } else {
-        break;
+        setState(() => _isPlaying = false);
       }
-    }
-    return surahNum;
-  }
-
-  // معرفة اسم السورة الحالية لعرضها في الشريط العلوي
-  String _getCurrentSurahName() {
-    String surahName = 'سورة الفاتحة';
-    for (var s in _surahs) {
-      if (_currentPage >= s['page']) {
-        surahName = s['name'];
-      } else {
-        break;
-      }
-    }
-    return surahName;
+    });
   }
 
   Future<void> _loadSavedData() async {
     final prefs = await SharedPreferences.getInstance();
     final savedPage = prefs.getInt('last_page') ?? 1;
-    setState(() {
-      _currentPage = savedPage;
-      _bookmarkedPage = prefs.getInt('bookmark_page');
-      _isNightMode = prefs.getBool('night_mode') ?? false;
-      _selectedReciterIndex = prefs.getInt('reciter_index') ?? 0;
-    });
-    if (savedPage > 1) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _bookKey.currentState?.goToPage(savedPage - 1);
+    final savedBookmark = prefs.getInt('bookmark_page') ?? 1;
+    final savedNight = prefs.getBool('night_mode') ?? false;
+    final savedReciter = prefs.getInt('reciter_index') ?? 0;
+
+    if (mounted) {
+      setState(() {
+        _currentPage = savedPage.clamp(1, 604);
+        _initialPageIndex = _currentPage - 1;
+        _bookmarkedPage = savedBookmark.clamp(1, 604);
+        _isNightMode = savedNight;
+        _selectedReciterIndex = savedReciter.clamp(0, top50Reciters.length - 1);
+        _flipKeyCounter++;
       });
     }
+
+    // بدء التحميل والحفظ التلقائي للمصحف كاملاً في الخلفية فور فتح التطبيق
+    _startAutoOfflineSync();
+  }
+
+  // دالة ذكية تقوم بتحميل وحفظ جميع صفحات المصحف (604) تلقائياً في الخلفية دون زر
+  Future<void> _startAutoOfflineSync() async {
+    if (_isAutoSyncRunning) return;
+    _isAutoSyncRunning = true;
+
+    final cacheManager = DefaultCacheManager();
+
+    // ترتيب ذكي: يبدأ بالصفحة الحالية وما حولها ثم بقية المصحف من 1 إلى 604
+    final List<int> orderedPages = [];
+    for (int offset = 0; offset < 604; offset++) {
+      final forward = _currentPage + offset;
+      if (forward <= 604 && !orderedPages.contains(forward)) {
+        orderedPages.add(forward);
+      }
+      final backward = _currentPage - offset;
+      if (backward >= 1 && !orderedPages.contains(backward)) {
+        orderedPages.add(backward);
+      }
+    }
+
+    int readyCount = 0;
+
+    for (final page in orderedPages) {
+      if (!mounted) break;
+      final url = _getWarshPageUrl(page);
+
+      try {
+        final existingFile = await cacheManager.getFileFromCache(url);
+        if (existingFile != null) {
+          readyCount++;
+        } else {
+          await cacheManager.downloadFile(url);
+          readyCount++;
+          // استراحة قصيرة جداً لعدم استهلاك معالج الهاتف أثناء التصفح
+          await Future.delayed(const Duration(milliseconds: 120));
+        }
+
+        if (mounted && (readyCount % 5 == 0 || readyCount == 604)) {
+          setState(() {
+            _cachedPagesCount = readyCount;
+          });
+        }
+      } catch (_) {
+        // في حال انقطاع الإنترنت، يتوقف بهدوء دون إزعاج المستخدم
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+
+    _isAutoSyncRunning = false;
+  }
+
+  Future<void> _saveCurrentPage(int page) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('last_page', page);
   }
 
   Future<void> _saveBookmark() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('bookmark_page', _currentPage);
-    setState(() => _bookmarkedPage = _currentPage);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم حفظ العلامة في صفحة $_currentPage')),
-    );
-  }
-
-  void _goToBookmark() {
-    if (_bookmarkedPage != null) {
-      _bookKey.currentState?.goToPage(_bookmarkedPage! - 1);
-    } else {
+    setState(() {
+      _bookmarkedPage = _currentPage;
+    });
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد علامة محفوظة بعد')),
+        SnackBar(
+          content: Text('تم حفظ العلامة عند صفحة $_currentPage'),
+          duration: const Duration(seconds: 2),
+        ),
       );
     }
   }
 
-  void _showRecitersDialog() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.grey[900],
-      isScrollControlled: true,
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.75,
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(14.0),
-                child: Text('اختر القارئ (50 قارئاً)',
-                    style: TextStyle(
-                        color: Colors.amber,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold)),
-              ),
-              const Divider(color: Colors.white24, height: 1),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: _reciters.length,
-                  itemBuilder: (context, i) {
-                    final isSelected = i == _selectedReciterIndex;
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            isSelected ? Colors.amber : Colors.white12,
-                        child: Text('${i + 1}',
-                            style: TextStyle(
-                                color: isSelected ? Colors.black : Colors.white,
-                                fontSize: 12)),
-                      ),
-                      title: Text(_reciters[i]['name']!,
-                          style: TextStyle(
-                              color: isSelected ? Colors.amber : Colors.white,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal)),
-                      trailing: isSelected
-                          ? const Icon(Icons.check_circle, color: Colors.amber)
-                          : null,
-                      onTap: () async {
-                        final prefs = await SharedPreferences.getInstance();
-                        await prefs.setInt('reciter_index', i);
-                        setState(() {
-                          _selectedReciterIndex = i;
-                          _isPlaying = false;
-                        });
-                        await _audioPlayer.stop();
-                        if (context.mounted) Navigator.pop(context);
-                        _toggleAudio();
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Future<void> _toggleNightMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _isNightMode = !_isNightMode;
+    });
+    await prefs.setBool('night_mode', _isNightMode);
   }
 
-  void _showSurahIndex() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.grey[900],
-      isScrollControlled: true,
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.75,
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(14.0),
-                child: Text('فهرس السور (114 سورة)',
-                    style: TextStyle(
-                        color: Colors.amber,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold)),
-              ),
-              const Divider(color: Colors.white24, height: 1),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: _surahs.length,
-                  itemBuilder: (context, i) => ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.white12,
-                      child: Text('${_surahs[i]['num']}',
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 12)),
-                    ),
-                    title: Text(_surahs[i]['name'],
-                        style: const TextStyle(color: Colors.white)),
-                    trailing: Text('صفحة ${_surahs[i]['page']}',
-                        style: const TextStyle(color: Colors.amber)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _bookKey.currentState?.goToPage(_surahs[i]['page'] - 1);
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _goToPage(int targetPage) {
+    final validPage = targetPage.clamp(1, 604);
+    setState(() {
+      _currentPage = validPage;
+      _initialPageIndex = validPage - 1;
+      _flipKeyCounter++;
+    });
+    _saveCurrentPage(validPage);
   }
 
-  void _showJuzIndex() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.grey[900],
-      isScrollControlled: true,
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.75,
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(14.0),
-                child: Text('فهرس الأجزاء (30 جزءاً)',
-                    style: TextStyle(
-                        color: Colors.amber,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold)),
-              ),
-              const Divider(color: Colors.white24, height: 1),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: 30,
-                  itemBuilder: (context, i) {
-                    final juzNum = i + 1;
-                    final startPage = i == 0 ? 1 : (i * 20) + 2;
-                    return ListTile(
-                      title: Text('الجزء $juzNum',
-                          style: const TextStyle(color: Colors.white)),
-                      trailing: Text('صفحة $startPage',
-                          style: const TextStyle(color: Colors.amber)),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _bookKey.currentState?.goToPage(startPage - 1);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  String _getWarshPageUrl(int pageNum) {
+    final padded = pageNum.toString().padLeft(3, '0');
+    const host = 'raw.' 'githubusercontent.com';
+    const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
+    return 'https://$host/$path/$padded.png';
   }
 
-  Future<void> _toggleAudio() async {
-    if (_isPlaying) {
+  String _getReciterAudioUrl(int pageNum) {
+    final padded = pageNum.toString().padLeft(3, '0');
+    final folder = top50Reciters[_selectedReciterIndex].folder;
+    const host = 'everyayah.com';
+    return 'https://$host/data/$folder/PageMp3s/Page$padded.mp3';
+  }
+
+  // تشغيل التلاوة وحفظها تلقائياً في الهاتف، مع التحميل المسبق للصفحة التالية
+  Future<void> _playOrPausePageAudio({int? forcePlayPage}) async {
+    if (_isAudioLoading) return;
+
+    if (forcePlayPage == null && _isPlaying) {
       await _audioPlayer.pause();
-      setState(() => _isPlaying = false);
-    } else {
-      final surahStr = _getCurrentSurahNumber().toString().padLeft(3, '0');
-      final baseUrl = _reciters[_selectedReciterIndex]['url']!;
-      await _audioPlayer.play(UrlSource('$baseUrl$surahStr.mp3'));
-      setState(() => _isPlaying = true);
+      return;
+    }
+
+    final pageToPlay = forcePlayPage ?? _currentPage;
+    setState(() => _isAudioLoading = true);
+
+    try {
+      final url = _getReciterAudioUrl(pageToPlay);
+      final cacheManager = DefaultCacheManager();
+
+      FileInfo? fileInfo = await cacheManager.getFileFromCache(url);
+      fileInfo ??= await cacheManager.downloadFile(url);
+
+      await _audioPlayer.stop();
+      await _audioPlayer.play(DeviceFileSource(fileInfo.file.path));
+
+      // تحميل وحفظ صوت الصفحة التالية مسبقاً في الخلفية لاستمرار الاستماع بسلاسة
+      if (pageToPlay < 604) {
+        final nextUrl = _getReciterAudioUrl(pageToPlay + 1);
+        cacheManager.getFileFromCache(nextUrl).then((cached) {
+          if (cached == null) {
+            cacheManager.downloadFile(nextUrl).catchError((_) => null);
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('يرجى الاتصال بالإنترنت لمرة واحدة لحفظ تلاوة هذه الصفحة في الهاتف'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAudioLoading = false);
+      }
     }
   }
 
-  // بناء صفحة كتاب مفردة بظل واقعي في المنتصف وحفظ تلقائي
-  Widget _buildSingleBookPage(int pageNum) {
-    final bool isRightPage = pageNum.isOdd;
-    return Container(
-      decoration: BoxDecoration(
-        color: _isNightMode ? Colors.black : const Color(0xFFFFFBF0),
-        gradient: _isNightMode
-            ? null
-            : LinearGradient(
-                begin: isRightPage ? Alignment.centerLeft : Alignment.centerRight,
-                end: isRightPage ? Alignment.centerRight : Alignment.centerLeft,
-                colors: [
-                  Colors.black.withOpacity(0.14),
-                  Colors.transparent,
-                  Colors.transparent,
-                ],
-                stops: const [0.0, 0.08, 1.0],
-              ),
+  void _showReciterPicker() {
+    String searchQuery = '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _isNightMode ? const Color(0xFF1E1E1E) : const Color(0xFFFFFBE6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final filteredIndices = List.generate(top50Reciters.length, (i) => i)
+                .where((i) =>
+                    top50Reciters[i].name.contains(searchQuery) ||
+                    top50Reciters[i].riwayah.contains(searchQuery))
+                .toList();
+
+            return SizedBox(
+              height: MediaQuery.of(context).size.height * 0.78,
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  const Text(
+                    'اختر القارئ (50 تلاوة وقارئاً)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.teal),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: TextField(
+                      onChanged: (val) {
+                        setModalState(() {
+                          searchQuery = val.trim();
+                        });
+                      },
+                      style: TextStyle(color: _isNightMode ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        hintText: 'ابحث باسم الشيخ أو الرواية (ورش / حفص)...',
+                        hintStyle: TextStyle(
+                          color: _isNightMode ? Colors.white54 : Colors.black45,
+                          fontSize: 13,
+                        ),
+                        prefixIcon: const Icon(Icons.search, color: Colors.teal),
+                        filled: true,
+                        fillColor: _isNightMode ? Colors.white10 : Colors.black.withOpacity(0.05),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: filteredIndices.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, idx) {
+                        final originalIndex = filteredIndices[idx];
+                        final reciter = top50Reciters[originalIndex];
+                        final isSelected = originalIndex == _selectedReciterIndex;
+
+                        return ListTile(
+                          leading: CircleAvatar(
+                            radius: 15,
+                            backgroundColor: isSelected ? Colors.teal : Colors.teal.withOpacity(0.15),
+                            child: Text(
+                              '${originalIndex + 1}',
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : Colors.teal,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            reciter.name,
+                            style: TextStyle(
+                              color: _isNightMode ? Colors.white : Colors.black87,
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: Text(
+                            reciter.riwayah,
+                            style: TextStyle(
+                              color: reciter.riwayah.contains('ورش')
+                                  ? Colors.amber.shade700
+                                  : (_isNightMode ? Colors.white54 : Colors.black54),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? const Icon(Icons.check_circle, color: Colors.teal)
+                              : null,
+                          onTap: () async {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.setInt('reciter_index', originalIndex);
+                            await _audioPlayer.stop();
+                            setState(() {
+                              _selectedReciterIndex = originalIndex;
+                              _isPlaying = false;
+                            });
+                            if (mounted) Navigator.pop(context);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  String _getCurrentSurahName() {
+    String name = surahsList.first.name;
+    for (final surah in surahsList) {
+      if (_currentPage >= surah.startPage) {
+        name = surah.name;
+      } else {
+        break;
+      }
+    }
+    return 'سورة $name';
+  }
+
+  int _getCurrentJuz() {
+    if (_currentPage <= 21) return 1;
+    if (_currentPage >= 582) return 30;
+    return ((_currentPage - 2) ~/ 20) + 1;
+  }
+
+  int _getCurrentHizb() {
+    if (_currentPage <= 11) return 1;
+    if (_currentPage >= 592) return 60;
+    return ((_currentPage - 2) ~/ 10) + 1;
+  }
+
+  void _showIndexDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _isNightMode ? const Color(0xFF1E1E1E) : const Color(0xFFFFFBE6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DefaultTabController(
+          length: 2,
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.75,
+            child: Column(
+              children: [
+                TabBar(
+                  labelColor: Colors.teal,
+                  unselectedLabelColor: _isNightMode ? Colors.white70 : Colors.black54,
+                  indicatorColor: Colors.teal,
+                  tabs: const [
+                    Tab(text: 'فهرس السور (114)'),
+                    Tab(text: 'فهرس الأحزاب (60)'),
+                  ],
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      ListView.separated(
+                        itemCount: surahsList.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final surah = surahsList[index];
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: Colors.teal.withOpacity(0.15),
+                              child: Text(
+                                '${surah.number}',
+                                style: const TextStyle(
+                                  color: Colors.teal,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              'سورة ${surah.name}',
+                              style: TextStyle(
+                                color: _isNightMode ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Text(
+                              surah.type,
+                              style: TextStyle(
+                                color: _isNightMode ? Colors.white60 : Colors.black54,
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: Text(
+                              'صفحة ${surah.startPage}',
+                              style: const TextStyle(
+                                color: Colors.teal,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            onTap: () {
+                              Navigator.pop(context);
+                              _goToPage(surah.startPage);
+                            },
+                          );
+                        },
+                      ),
+                      ListView.separated(
+                        itemCount: 60,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final hizbNum = index + 1;
+                          final estimatedPage =
+                              (hizbNum == 1) ? 1 : ((hizbNum - 1) * 10 + 2).clamp(1, 604);
+                          return ListTile(
+                            leading: const Icon(Icons.bookmark_border, color: Colors.teal),
+                            title: Text(
+                              'الحزب $hizbNum',
+                              style: TextStyle(
+                                color: _isNightMode ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            trailing: Text(
+                              'صفحة $estimatedPage',
+                              style: const TextStyle(color: Colors.teal),
+                            ),
+                            onTap: () {
+                              Navigator.pop(context);
+                              _goToPage(estimatedPage);
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSingleBookPage(int pageNum) {
+    final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
+
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      color: bgColor,
       child: ColorFiltered(
         colorFilter: _isNightMode
             ? const ColorFilter.matrix([
@@ -540,210 +719,251 @@ Future<void> _downloadAllPages() async {
                 0, 0, 0, 1, 0,
               ])
             : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
-                child: CachedNetworkImage(
+        child: CachedNetworkImage(
           imageUrl: _getWarshPageUrl(pageNum),
           width: double.infinity,
           height: double.infinity,
           fit: BoxFit.fill,
-            placeholder: (context, url) => const Column(
-              mainAxisSize: MainAxisSize.min,
+          placeholder: (context, url) => Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(color: Colors.amber),
-                SizedBox(height: 12),
-                Text('جاري تحميل الصفحة وحفظها في الهاتف...',
-                    style: TextStyle(color: Colors.brown, fontSize: 14)),
+                const CircularProgressIndicator(color: Colors.teal),
+                const SizedBox(height: 12),
+                Text(
+                  'جاري تحميل وحفظ صفحة $pageNum...',
+                  style: TextStyle(
+                    color: _isNightMode ? Colors.white70 : Colors.black87,
+                  ),
+                ),
               ],
             ),
-            errorWidget: (context, url, error) => const Text(
-              'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل الصفحة',
-              style: TextStyle(color: Colors.red, fontSize: 16),
-                      ),
+          ),
+          errorWidget: (context, url, error) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.wifi_off, color: Colors.red, size: 42),
+                  const SizedBox(height: 10),
+                  Text(
+                    'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل وحفظ صفحة $pageNum في الهاتف',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red, fontSize: 15),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      setState(() {});
+                      _startAutoOfflineSync();
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      );
-    }
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final int juzNumber = ((_currentPage - 1) ~/ 20) + 1;
-    final int hizbNumber = ((_currentPage - 1) ~/ 10) + 1;
-    final String currentReciterName =
-        _reciters[_selectedReciterIndex]['name']!.split('(').first.trim();
+    final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: 
-        _isNightMode ? Colors.black : const Color(0xFFFFFBE6),
-        body: Stack(
-          children: [
-            // 1. عارض الكتاب التفاعلي بتأثير تقليب الصفحات 3D
-            GestureDetector(
-              onTap: () => setState(() => _showMenus = !_showMenus),
-              child: PageFlipWidget(
-                key: _bookKey,
-                backgroundColor: 
-                _isNightMode ? Colors.black : const Color(0xFFFFFBE6),
-                lastPage: Container(
-                  color: const Color(0xFF0B3B2E),
-                  child: const Center(
-                    child: Text(
-                      'صدق الله العظيم',
-                      style: TextStyle(
-                          color: Colors.amber,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-                onPageFlipped: (index) async {
-                  final newPage = index + 1;
-                  setState(() => _currentPage = newPage);
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.setInt('last_page', newPage);
-
-                  if (newPage < 604 && mounted) {
-                    precacheImage(
-                      CachedNetworkImageProvider(_getWarshPageUrl(newPage + 1)),
-                      context,
-                    );
-                  }
-                },
-                children: List.generate(
-                  604,
-                  (index) => _buildSingleBookPage(index + 1),
-                ),
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: Stack(
+        children: [
+          GestureDetector(
+            onTap: () => setState(() => _showControls = !_showControls),
+            child: PageFlipWidget(
+              key: ValueKey('page_flip_$_flipKeyCounter'),
+              backgroundColor: bgColor,
+              initialIndex: _initialPageIndex,
+              lastPage: _buildSingleBookPage(604),
+              children: List.generate(
+                604,
+                (index) => _buildSingleBookPage(index + 1),
               ),
+              onPageFlipped: (index) {
+                final newPage = index + 1;
+                if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
+                  setState(() {
+                    _currentPage = newPage;
+                  });
+                  _saveCurrentPage(newPage);
+                  if (_isPlaying) {
+                    _playOrPausePageAudio(forcePlayPage: newPage);
+                  }
+                }
+              },
             ),
+          ),
 
-            // 2. الشريط العلوي (الجزء - رقم الصفحة - اسم السورة الحالية)
-            if (_showMenus)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  padding: const EdgeInsets.only(
-                      top: 38, bottom: 10, left: 16, right: 16),
-                  color: Colors.black.withOpacity(0.85),
+          // الشريط العلوي (يعرض حالة الحفظ التلقائي بدون أي زر)
+          if (_showControls)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.78),
+                ),
+                child: SafeArea(
+                  bottom: false,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('الجزء $juzNumber',
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 15)),
-                      Text('$_currentPage',
-                          style: const TextStyle(
-                              color: Colors.amber,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold)),
-                      Text(_getCurrentSurahName(),
-                          style: const TextStyle(
-                              
-                        color: Colors.white,
+                      Text(
+                        'الجزء ${_getCurrentJuz()} • الحزب ${_getCurrentHizb()}',
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
                       ),
-                    ),
-                    GestureDetector(
-                      onTap: _isDownloadingAll ? null : _downloadAllPages,
-                      child: _isDownloadingAll
-                          ? Text(
-                              '$_downloadedCount/604',
-                              style: const TextStyle(
-                                color: Colors.amber,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.download_for_offline_outlined,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.teal,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$_currentPage',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            _getCurrentSurahName(),
+                            style: const TextStyle(
                               color: Colors.white,
-                              size: 22,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
                             ),
-                    ),
-                  ],
+                          ),
+                          const SizedBox(width: 8),
+                          // مؤشر صامت يوضح تقدم الحفظ التلقائي في الهاتف
+                          if (_cachedPagesCount >= 604)
+                            const Icon(Icons.offline_pin, color: Colors.greenAccent, size: 18)
+                          else if (_cachedPagesCount > 0)
+                            Text(
+                              '$_cachedPagesCount/604',
+                              style: const TextStyle(
+                                color: Colors.amberAccent,
+                                fontSize: 11,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
 
-            // 3. بطاقة الحزب العائمة في المنتصف
-            if (_showMenus)
-              Positioned(
-                top: 95,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.82),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.menu_book,
-                            color: Colors.white, size: 32),
-                        const SizedBox(height: 6),
-                        Text(
-                          'الحزب $hizbNumber',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
+          // الشريط السفلي
+          if (_showControls)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.85),
                 ),
-              ),
-
-            // 4. القائمة السفلية الكاملة
-            if (_showMenus)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                  color: Colors.black.withOpacity(0.88),
+                child: SafeArea(
+                  top: false,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _menuBtn(
-                              Icons.bookmark_add, 'حفظ علامة', _saveBookmark),
-                          _menuBtn(Icons.bookmark, 'انتقال الى العلامة',
-                              _goToBookmark),
-                          _menuBtn(
-                            _isNightMode
-                                ? Icons.wb_sunny
-                                : Icons.nightlight_round,
-                            'إضاءة',
-                            () async {
-                              setState(() => _isNightMode = !_isNightMode);
-                              final prefs =
-                                  await SharedPreferences.getInstance();
-                              await prefs.setBool('night_mode', _isNightMode);
-                            },
+                          Flexible(
+                            child: InkWell(
+                              onTap: _showReciterPicker,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.record_voice_over, color: Colors.amber, size: 16),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        top50Reciters[_selectedReciterIndex].name,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                                      ),
+                                    ),
+                                    const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          GestureDetector(
+                            onTap: () => _playOrPausePageAudio(),
+                            child: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: Colors.teal,
+                              child: _isAudioLoading
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Icon(
+                                      _isPlaying ? Icons.pause : Icons.play_arrow,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                            ),
                           ),
                         ],
                       ),
-                      const Divider(color: Colors.white24),
+                      const SizedBox(height: 8),
+                      const Divider(color: Colors.white24, height: 1),
+                      const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _menuBtn(Icons.list, 'الفهرس', _showSurahIndex),
-                          _menuBtn(Icons.pie_chart, 'الأجزاء', _showJuzIndex),
-                          _menuBtn(Icons.record_voice_over, '50 قارئ',
-                              _showRecitersDialog),
-                          _menuBtn(
-                            _isPlaying ? Icons.pause_circle : Icons.play_circle,
-                            _isPlaying ? 'إيقاف' : currentReciterName,
-                            _toggleAudio,
+                          _buildBottomAction(
+                            icon: Icons.menu_book,
+                            label: 'الفهرس',
+                            onTap: _showIndexDialog,
+                          ),
+                          _buildBottomAction(
+                            icon: Icons.bookmark_add_outlined,
+                            label: 'حفظ علامة',
+                            onTap: _saveBookmark,
+                          ),
+                          _buildBottomAction(
+                            icon: Icons.bookmark,
+                            label: 'العلامة ($_bookmarkedPage)',
+                            onTap: () => _goToPage(_bookmarkedPage),
+                          ),
+                          _buildBottomAction(
+                            icon: _isNightMode ? Icons.wb_sunny : Icons.nightlight_round,
+                            label: _isNightMode ? 'نهاري' : 'إضاءة',
+                            onTap: _toggleNightMode,
                           ),
                         ],
                       ),
@@ -751,26 +971,29 @@ Future<void> _downloadAllPages() async {
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
 
-  Widget _menuBtn(IconData icon, String label, VoidCallback onTap) {
+  Widget _buildBottomAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 5),
-            Text(label,
-                style: const TextStyle(color: Colors.white, fontSize: 12)),
-          ],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 20),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white, fontSize: 11),
+          ),
+        ],
       ),
     );
   }
