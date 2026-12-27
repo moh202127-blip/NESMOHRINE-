@@ -11,11 +11,6 @@ dependencies:
     sdk: flutter
   cached_network_image: ^3.4.1
   page_flip: ^0.2.5+1 # أو اسم الحزمة التي تستخدمها لتقليب الصفحات
-dependencies:
-  flutter:
-    sdk: flutter
-  cached_network_image: ^3.4.1
-  page_flip: ^0.2.5+1 # أو اسم الحزمة التي تستخدمها لتقليب الصفحات
 
 dev_dependencies:
   flutter_test:
