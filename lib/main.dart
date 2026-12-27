@@ -11,6 +11,8 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   runApp(const QuranWarshApp());
@@ -233,16 +235,18 @@ class QuranReaderScreen extends StatefulWidget {
 
 class _QuranReaderScreenState extends State<QuranReaderScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
+  final TransformationController _transformationController = TransformationController();
 
   int _currentPage = 1;
   int _initialPageIndex = 0;
   int _flipKeyCounter = 0;
   bool _isNightMode = false;
   bool _showControls = true;
+  bool _isZoomed = false;
   int _bookmarkedPage = 1;
   Offset? _pointerDownPosition;
+  TapDownDetails? _doubleTapDetails;
 
-  // حالة التحميل والحفظ التلقائي للمصحف في الخلفية
   int _cachedPagesCount = 0;
   bool _isAutoSyncRunning = false;
 
@@ -255,12 +259,43 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     super.initState();
     _loadSavedData();
     _setupAudioListeners();
+    _transformationController.addListener(_onZoomChanged);
   }
 
   @override
   void dispose() {
+    _transformationController.removeListener(_onZoomChanged);
+    _transformationController.dispose();
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  void _onZoomChanged() {
+    final scale = _transformationController.value.getMaxScaleOnAxis();
+    final zoomedNow = scale > 1.05;
+    if (zoomedNow != _isZoomed && mounted) {
+      setState(() {
+        _isZoomed = zoomedNow;
+      });
+    }
+  }
+
+  void _resetZoom() {
+    if (_transformationController.value != Matrix4.identity()) {
+      _transformationController.value = Matrix4.identity();
+    }
+  }
+
+  void _handleDoubleTap() {
+    if (_transformationController.value != Matrix4.identity()) {
+      _transformationController.value = Matrix4.identity();
+    } else if (_doubleTapDetails != null) {
+      final position = _doubleTapDetails!.localPosition;
+      const double scale = 2.2;
+      _transformationController.value = Matrix4.identity()
+        ..translate(-position.dx * (scale - 1), -position.dy * (scale - 1))
+        ..scale(scale);
+    }
   }
 
   void _setupAudioListeners() {
@@ -381,6 +416,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   void _goToPage(int targetPage) {
+    _resetZoom();
     final validPage = targetPage.clamp(1, 604);
     setState(() {
       _currentPage = validPage;
@@ -701,8 +737,62 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  Widget _buildSingleBookPage(int pageNum) {
+  Widget _buildSingleBookPage(int pageNum, bool isLandscape) {
     final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
+
+    final imageWidget = CachedNetworkImage(
+      imageUrl: _getWarshPageUrl(pageNum),
+      width: double.infinity,
+      height: isLandscape ? null : double.infinity,
+      fit: isLandscape ? BoxFit.fitWidth : BoxFit.fill,
+      placeholder: (context, url) => SizedBox(
+        height: MediaQuery.of(context).size.height,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(color: Colors.teal),
+              const SizedBox(height: 12),
+              Text(
+                'جاري تحميل وحفظ صفحة $pageNum...',
+                style: TextStyle(
+                  color: _isNightMode ? Colors.white70 : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      errorWidget: (context, url, error) => SizedBox(
+        height: MediaQuery.of(context).size.height,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.wifi_off, color: Colors.red, size: 42),
+                const SizedBox(height: 10),
+                Text(
+                  'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل وحفظ صفحة $pageNum في الهاتف',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.red, fontSize: 15),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    setState(() {});
+                    _startAutoOfflineSync();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
 
     return Container(
       width: double.infinity,
@@ -717,53 +807,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 0, 0, 0, 1, 0,
               ])
             : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
-        child: CachedNetworkImage(
-          imageUrl: _getWarshPageUrl(pageNum),
-          width: double.infinity,
-          height: double.infinity,
-          fit: BoxFit.fill,
-          placeholder: (context, url) => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(color: Colors.teal),
-                const SizedBox(height: 12),
-                Text(
-                  'جاري تحميل وحفظ صفحة $pageNum...',
-                  style: TextStyle(
-                    color: _isNightMode ? Colors.white70 : Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          errorWidget: (context, url, error) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.wifi_off, color: Colors.red, size: 42),
-                  const SizedBox(height: 10),
-                  Text(
-                    'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل وحفظ صفحة $pageNum في الهاتف',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red, fontSize: 15),
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      setState(() {});
-                      _startAutoOfflineSync();
-                    },
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        child: isLandscape
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: imageWidget,
+              )
+            : imageWidget,
       ),
     );
   }
@@ -771,46 +820,75 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          Listener(
-            onPointerDown: (event) {
-              _pointerDownPosition = event.position;
-            },
-            onPointerUp: (event) {
-              if (_pointerDownPosition != null) {
-                final distance = (event.position - _pointerDownPosition!).distance;
-                if (distance < 10.0) {
-                  setState(() => _showControls = !_showControls);
-                }
-              }
-            },
-            child: PageFlipWidget(
-              key: ValueKey('page_flip_$_flipKeyCounter'),
-              backgroundColor: bgColor,
-              initialIndex: _initialPageIndex,
-              lastPage: _buildSingleBookPage(604),
-              children: List.generate(
-                604,
-                (index) => _buildSingleBookPage(index + 1),
-              ),
-              onPageFlipped: (index) {
-                final newPage = index + 1;
-                if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
-                  setState(() {
-                    _currentPage = newPage;
-                  });
-                  _saveCurrentPage(newPage);
-                  if (_isPlaying) {
-                    _playOrPausePageAudio(forcePlayPage: newPage);
+          // دعم التكبير والتصغير باللمس وبالنقر المزدوج
+          GestureDetector(
+            onDoubleTapDown: (details) => _doubleTapDetails = details,
+            onDoubleTap: _handleDoubleTap,
+            child: InteractiveViewer(
+              transformationController: _transformationController,
+              minScale: 1.0,
+              maxScale: 3.5,
+              panEnabled: _isZoomed,
+              child: Listener(
+                onPointerDown: (event) {
+                  _pointerDownPosition = event.position;
+                },
+                onPointerUp: (event) {
+                  if (_pointerDownPosition != null) {
+                    final distance = (event.position - _pointerDownPosition!).distance;
+                    if (distance < 10.0) {
+                      setState(() => _showControls = !_showControls);
+                    }
                   }
-                }
-              },
+                },
+                child: AbsorbPointer(
+                  // منع تقليب الصفحة أثناء التكبير لتسهيل تحريك الصورة المكبرة باللمس
+                  absorbing: _isZoomed,
+                  child: PageFlipWidget(
+                    key: ValueKey('page_flip_${_flipKeyCounter}_$isLandscape'),
+                    backgroundColor: bgColor,
+                    initialIndex: _initialPageIndex,
+                    lastPage: _buildSingleBookPage(604, isLandscape),
+                    children: List.generate(
+                      604,
+                      (index) => _buildSingleBookPage(index + 1, isLandscape),
+                    ),
+                    onPageFlipped: (index) {
+                      final newPage = index + 1;
+                      if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
+                        setState(() {
+                          _currentPage = newPage;
+                        });
+                        _saveCurrentPage(newPage);
+                        if (_isPlaying) {
+                          _playOrPausePageAudio(forcePlayPage: newPage);
+                        }
+                      }
+                    },
+                  ),
+                ),
+              ),
             ),
           ),
+
+          // زر عائم لإعادة ضبط التكبير سريعاً إذا كان المستخدم مكبّراً للصفحة
+          if (_isZoomed)
+            Positioned(
+              top: 75,
+              left: 16,
+              child: FloatingActionButton.small(
+                backgroundColor: Colors.teal,
+                onPressed: _resetZoom,
+                tooltip: 'إعادة الحجم الطبيعي',
+                child: const Icon(Icons.zoom_out_map, color: Colors.white),
+              ),
+            ),
 
           // الشريط العلوي
           if (_showControls)
@@ -819,7 +897,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               left: 0,
               right: 0,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.78),
                 ),
@@ -883,7 +961,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               left: 0,
               right: 0,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.85),
                 ),
@@ -926,7 +1004,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           GestureDetector(
                             onTap: () => _playOrPausePageAudio(),
                             child: CircleAvatar(
-                              radius: 18,
+                              radius: 17,
                               backgroundColor: Colors.teal,
                               child: _isAudioLoading
                                   ? const SizedBox(
@@ -940,15 +1018,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                                   : Icon(
                                       _isPlaying ? Icons.pause : Icons.play_arrow,
                                       color: Colors.white,
-                                      size: 22,
+                                      size: 20,
                                     ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      const Divider(color: Colors.white24, height: 1),
                       const SizedBox(height: 6),
+                      const Divider(color: Colors.white24, height: 1),
+                      const SizedBox(height: 5),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
@@ -994,7 +1072,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 20),
+          Icon(icon, color: Colors.white, size: 19),
           const SizedBox(height: 2),
           Text(
             label,
