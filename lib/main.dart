@@ -557,11 +557,10 @@ Future<void> _downloadAllPages() async {
             errorWidget: (context, url, error) => const Text(
               'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل الصفحة',
               style: TextStyle(color: Colors.red, fontSize: 16),
-            ),
-          ),
+                      ),
         ),
-    );
-  }
+      );
+    }
 
   @override
   Widget build(BuildContext context) {
