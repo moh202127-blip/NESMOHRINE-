@@ -9,8 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  shared_preferences: ^2.3.2
+  audioplayers: ^6.1.0
   cached_network_image: ^3.4.1
-  page_flip: ^0.2.5+1 # أو اسم الحزمة التي تستخدمها لتقليب الصفحات
+  page_flip: ^0.2.5+1
 
 dev_dependencies:
   flutter_test:
