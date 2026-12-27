@@ -841,7 +841,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          //التصفح من اليمين إلى اليسار (LTR) مع التكبير والتصغير باللمس
+          //التصفح من اليمين إلى اليسار (RTL) مع التكبير والتصغير باللمس
           Directionality(
             textDirection: TextDirection.rtl,
             child: GestureDetector(
@@ -866,33 +866,20 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   },
                   child: AbsorbPointer(
                     absorbing: _isZoomed,
-                    child: PageFlipWidget(
-                      key: ValueKey('page_flip_${_flipKeyCounter}_$isLandscape'),
-                      backgroundColor: bgColor,
-                      initialIndex: _initialPageIndex,
-                      lastPage: _buildSingleBookPage(604, isLandscape),
-                      children: List.generate(
-                        604,
-                        (index) => _buildSingleBookPage(index + 1, isLandscape),
-                      ),
-                      onPageFlipped: (index) {
-                        final newPage = index + 1;
-                        if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
-                          setState(() {
-                            _currentPage = newPage;
-                          });
-                          _saveCurrentPage(newPage);
-                          if (_isPlaying) {
-                            _playOrPausePageAudio(forcePlayPage: newPage);
-                          }
-                        }
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+                    PageView.builder(
+  key: ValueKey('mushaf_pager_${_flipKeyCounter}_$isLandscape'),
+  controller: PageController(initialPage: _initialPageIndex),
+  itemCount: 604,
+  onPageChanged: (index) {
+    final newPage = index + 1;
+    if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
+      setState(() => _currentPage = newPage);
+      _saveCurrentPage(newPage);
+      if (_isPlaying) _playOrPausePageAudio(forcePlayPage: newPage);
+    }
+  },
+  itemBuilder: (context, index) => _buildSingleBookPage(index + 1, isLandscape),
+),
 
           // زر عائم لإعادة ضبط التكبير سريعاً
           if (_isZoomed)
