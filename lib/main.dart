@@ -843,7 +843,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         children: [
           //التصفح من اليمين إلى اليسار (LTR) مع التكبير والتصغير باللمس
           Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: TextDirection.rtl,
             child: GestureDetector(
               onDoubleTapDown: (details) => _doubleTapDetails = details,
               onDoubleTap: _handleDoubleTap,
