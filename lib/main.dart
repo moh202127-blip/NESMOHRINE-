@@ -227,9 +227,10 @@ class _MushafBookScreenState extends State<MushafBookScreen> {
 
   // رابط صفحات مصحف ورش عالية الدقة (مجمع الملك فهد)
 String _getWarshPageUrl(int pageNum) {
-  const host = 'githubusercontent.com';
-  const path = 'maknon/Quran/main/pages-warsh';
-  return 'https://$host/$path/$pageNum.png';
+  final padded = pageNum.toString().padLeft(3, '0');
+  const host = 'raw.' 'githubusercontent.com';
+  const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
+  return 'https://$host/$path/$padded.png';
 }
 
 
