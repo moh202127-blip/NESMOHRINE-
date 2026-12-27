@@ -560,7 +560,6 @@ Future<void> _downloadAllPages() async {
             ),
           ),
         ),
-      ),
     );
   }
 
