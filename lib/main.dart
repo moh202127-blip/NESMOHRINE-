@@ -6,8 +6,12 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:page_flip/page_flip.dart';
 import 'package:audioplayers/audioplayers.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   runApp(const QuranWarshApp());
 }
@@ -236,6 +240,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   bool _isNightMode = false;
   bool _showControls = true;
   int _bookmarkedPage = 1;
+  Offset? _pointerDownPosition;
 
   // حالة التحميل والحفظ التلقائي للمصحف في الخلفية
   int _cachedPagesCount = 0;
@@ -296,18 +301,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       });
     }
 
-    // بدء التحميل والحفظ التلقائي للمصحف كاملاً في الخلفية فور فتح التطبيق
     _startAutoOfflineSync();
   }
 
-  // دالة ذكية تقوم بتحميل وحفظ جميع صفحات المصحف (604) تلقائياً في الخلفية دون زر
   Future<void> _startAutoOfflineSync() async {
     if (_isAutoSyncRunning) return;
     _isAutoSyncRunning = true;
 
     final cacheManager = DefaultCacheManager();
 
-    // ترتيب ذكي: يبدأ بالصفحة الحالية وما حولها ثم بقية المصحف من 1 إلى 604
     final List<int> orderedPages = [];
     for (int offset = 0; offset < 604; offset++) {
       final forward = _currentPage + offset;
@@ -333,7 +335,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         } else {
           await cacheManager.downloadFile(url);
           readyCount++;
-          // استراحة قصيرة جداً لعدم استهلاك معالج الهاتف أثناء التصفح
           await Future.delayed(const Duration(milliseconds: 120));
         }
 
@@ -343,7 +344,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           });
         }
       } catch (_) {
-        // في حال انقطاع الإنترنت، يتوقف بهدوء دون إزعاج المستخدم
         await Future.delayed(const Duration(seconds: 3));
       }
     }
@@ -404,7 +404,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     return 'https://$host/data/$folder/PageMp3s/Page$padded.mp3';
   }
 
-  // تشغيل التلاوة وحفظها تلقائياً في الهاتف، مع التحميل المسبق للصفحة التالية
   Future<void> _playOrPausePageAudio({int? forcePlayPage}) async {
     if (_isAudioLoading) return;
 
@@ -426,7 +425,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       await _audioPlayer.stop();
       await _audioPlayer.play(DeviceFileSource(fileInfo.file.path));
 
-      // تحميل وحفظ صوت الصفحة التالية مسبقاً في الخلفية لاستمرار الاستماع بسلاسة
       if (pageToPlay < 604) {
         final nextUrl = _getReciterAudioUrl(pageToPlay + 1);
         cacheManager.getFileFromCache(nextUrl).then((cached) {
@@ -778,8 +776,18 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          GestureDetector(
-            onTap: () => setState(() => _showControls = !_showControls),
+          Listener(
+            onPointerDown: (event) {
+              _pointerDownPosition = event.position;
+            },
+            onPointerUp: (event) {
+              if (_pointerDownPosition != null) {
+                final distance = (event.position - _pointerDownPosition!).distance;
+                if (distance < 10.0) {
+                  setState(() => _showControls = !_showControls);
+                }
+              }
+            },
             child: PageFlipWidget(
               key: ValueKey('page_flip_$_flipKeyCounter'),
               backgroundColor: bgColor,
@@ -804,7 +812,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ),
           ),
 
-          // الشريط العلوي (يعرض حالة الحفظ التلقائي بدون أي زر)
+          // الشريط العلوي
           if (_showControls)
             Positioned(
               top: 0,
@@ -850,7 +858,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          // مؤشر صامت يوضح تقدم الحفظ التلقائي في الهاتف
                           if (_cachedPagesCount >= 604)
                             const Icon(Icons.offline_pin, color: Colors.greenAccent, size: 18)
                           else if (_cachedPagesCount > 0)
