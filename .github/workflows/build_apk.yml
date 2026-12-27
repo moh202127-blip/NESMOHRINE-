@@ -39,58 +39,7 @@ jobs:
 
           # إضافة إذن الإنترنت لنسخة الـ Release
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
-
-          # رسم أيقونة دائرية خضراء مزخرفة بإطار ذهبي ومصحف في المنتصف
-          python3 -m pip install pillow
-
-          python3 - << 'EOF'
-          import math 
-          from PIL import Image, ImageDraw
         
-          import subprocess, sys
-          subprocess.check_call([sys.executable, "-m", "pip", "install", "pillow"])
-          from PIL import Image, ImageDraw
-
-          size = 1024
-          img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-          draw = ImageDraw.Draw(img)
-
-          center = size // 2
-          # الدائرة الخضراء الرئيسية
-          draw.ellipse((24, 24, size - 24, size - 24), fill="#0A3622", outline="#D4AF37", width=26)
-          # إطار ذهبي داخلي دائري
-          draw.ellipse((68, 68, size - 68, size - 68), outline="#D4AF37", width=8)
-
-          # رسم نجمة إسلامية ثمانية ذهبية في الخلفية
-          r_outer = 340
-          r_inner = 240
-          points = []
-          for i in range(16):
-              angle = math.radians(i * 22.5)
-              r = r_outer if i % 2 == 0 else r_inner
-              x = center + r * math.cos(angle)
-              y = center + r * math.sin(angle)
-              points.append((x, y))
-          draw.polygon(points, outline="#D4AF37", width=10)
-
-          # رسم مصحف مفتوح باللون الكريمي الذهبي في المنتصف
-          # الصفحة اليسرى
-          draw.polygon([(center - 190, center - 110), (center - 8, center - 85), (center - 8, center + 125), (center - 190, center + 100)], fill="#FDF8EE", outline="#D4AF37", width=8)
-          # الصفحة اليمنى
-          draw.polygon([(center + 8, center - 85), (center + 190, center - 110), (center + 190, center + 100), (center + 8, center + 125)], fill="#FDF8EE", outline="#D4AF37", width=8)
-          # سطور رمزية داخل المصحف
-          for offset in [-45, -10, 25, 60]:
-              draw.line([(center - 155, center + offset - 10), (center - 35, center + offset + 5)], fill="#0A3622", width=6)
-              draw.line([(center + 35, center + offset + 5), (center + 155, center + offset - 10)], fill="#0A3622", width=6)
-
-          img.save("assets/app_icon.png")
-          print("SUCCESS: Circular Green & Gold Mushaf Icon created!")
-          EOF
-
-           # تحميل نص القرآن برواية ورش
-          mkdir -p assets
-          curl -fSL "https://jsdelivr.net" -o assets/quran_warsh.json
-
           # تحميل خط المصحف العثماني
           FONT_HOST="raw.githubusercontent.com"
           FONT_PATH="google/fonts/main/ofl/scheherazadenew"
