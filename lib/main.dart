@@ -637,11 +637,31 @@ Future<void> _downloadAllPages() async {
                               fontWeight: FontWeight.bold)),
                       Text(_getCurrentSurahName(),
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 15)),
-                    ],
-                  ),
+                              
+                        color: Colors.white,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: _isDownloadingAll ? null : _downloadAllPages,
+                      child: _isDownloadingAll
+                          ? Text(
+                              '$_downloadedCount/604',
+                              style: const TextStyle(
+                                color: Colors.amber,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.download_for_offline_outlined,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                    ),
+                  ],
                 ),
               ),
+            ),
 
             // 3. بطاقة الحزب العائمة في المنتصف
             if (_showMenus)
