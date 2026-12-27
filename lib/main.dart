@@ -14,7 +14,7 @@ class QuranWarshApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'المصحف الشريف - ورش',
+      title: ' المصحف الشريف ',
       theme: ThemeData.dark(),
       home: const MushafBookScreen(),
     );
