@@ -227,8 +227,11 @@ class _MushafBookScreenState extends State<MushafBookScreen> {
 
   // رابط صفحات مصحف ورش عالية الدقة (مجمع الملك فهد)
 String _getWarshPageUrl(int pageNum) {
-  return 'https://maknoon.com';
+  const host = 'githubusercontent.com';
+  const path = 'maknon/Quran/main/pages-warsh';
+  return 'https://$host/$path/$pageNum.png';
 }
+
 
   // معرفة رقم السورة الحالية بناءً على الصفحة المفتوحة
   int _getCurrentSurahNumber() {
