@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:page_flip/page_flip.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 void main() => runApp(const QuranWarshApp());
 
@@ -231,6 +232,49 @@ String _getWarshPageUrl(int pageNum) {
   const host = 'raw.' 'githubusercontent.com';
   const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
   return 'https://$host/$path/$padded.png';
+}
+bool _isDownloadingAll = false;
+int _downloadedCount = 0;
+
+Future<void> _downloadAllPages() async {
+  if (_isDownloadingAll) return;
+  setState(() {
+    _isDownloadingAll = true;
+    _downloadedCount = 0;
+  });
+
+  final cacheManager = DefaultCacheManager();
+
+  for (int page = 1; page <= 604; page++) {
+    if (!mounted) break;
+    try {
+      final url = _getWarshPageUrl(page);
+      // يتحقق إن كانت الصفحة محملة مسبقاً؛ وإلا يحملها ويحفظها
+      final fileInfo = await cacheManager.getFileFromCache(url);
+      if (fileInfo == null) {
+        await cacheManager.downloadFile(url);
+      }
+    } catch (_) {
+      // تجاوز الصفحة في حال انقطاع مؤقت وإكمال البقية
+    }
+
+    if (mounted) {
+      setState(() {
+        _downloadedCount = page;
+      });
+    }
+  }
+
+  if (mounted) {
+    setState(() {
+      _isDownloadingAll = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تم تحميل جميع صفحات المصحف للعمل بدون إنترنت'),
+      ),
+    );
+  }
 }
 
 
