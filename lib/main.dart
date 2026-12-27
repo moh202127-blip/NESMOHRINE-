@@ -226,7 +226,6 @@ class _MushafBookScreenState extends State<MushafBookScreen> {
   }
 
   // رابط صفحات مصحف ورش عالية الدقة (مجمع الملك فهد)
-  
 String _getWarshPageUrl(int pageNum) {
   return 'https://maknoon.com';
 }
