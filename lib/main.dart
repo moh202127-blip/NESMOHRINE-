@@ -336,15 +336,17 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       });
     }
 
-    _startAutoOfflineSync();
+    _startFastAutoOfflineSync();
   }
 
-  Future<void> _startAutoOfflineSync() async {
+  // تحميل وحفظ سريع للمصحف (10 صفحات متوازية في نفس اللحظة)
+  Future<void> _startFastAutoOfflineSync() async {
     if (_isAutoSyncRunning) return;
     _isAutoSyncRunning = true;
 
     final cacheManager = DefaultCacheManager();
 
+    // ترتيب ذكي يبدأ بالصفحة الحالية وما حولها ثم بقية الصفحات
     final List<int> orderedPages = [];
     for (int offset = 0; offset < 604; offset++) {
       final forward = _currentPage + offset;
@@ -358,28 +360,31 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     }
 
     int readyCount = 0;
+    const int batchSize = 10; // تحميل 10 صفحات في وقت واحد لتسريع الحفظ 10x
 
-    for (final page in orderedPages) {
+    for (int i = 0; i < orderedPages.length; i += batchSize) {
       if (!mounted) break;
-      final url = _getWarshPageUrl(page);
+      final batch = orderedPages.skip(i).take(batchSize).toList();
 
-      try {
-        final existingFile = await cacheManager.getFileFromCache(url);
-        if (existingFile != null) {
-          readyCount++;
-        } else {
-          await cacheManager.downloadFile(url);
-          readyCount++;
-          await Future.delayed(const Duration(milliseconds: 120));
-        }
+      await Future.wait(
+        batch.map((page) async {
+          final url = _getWarshPageUrl(page);
+          try {
+            final existingFile = await cacheManager.getFileFromCache(url);
+            if (existingFile != null) {
+              readyCount++;
+            } else {
+              await cacheManager.downloadFile(url);
+              readyCount++;
+            }
+          } catch (_) {}
+        }),
+      );
 
-        if (mounted && (readyCount % 5 == 0 || readyCount == 604)) {
-          setState(() {
-            _cachedPagesCount = readyCount;
-          });
-        }
-      } catch (_) {
-        await Future.delayed(const Duration(seconds: 3));
+      if (mounted) {
+        setState(() {
+          _cachedPagesCount = readyCount.clamp(0, 604);
+        });
       }
     }
 
@@ -461,13 +466,16 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       await _audioPlayer.stop();
       await _audioPlayer.play(DeviceFileSource(fileInfo.file.path));
 
-      if (pageToPlay < 604) {
-        final nextUrl = _getReciterAudioUrl(pageToPlay + 1);
-        cacheManager.getFileFromCache(nextUrl).then((cached) {
-          if (cached == null) {
-            cacheManager.downloadFile(nextUrl).catchError((_) => null);
-          }
-        });
+      // تحميل مسبق سريع للصفحتين الصوتيتين التاليتين
+      for (int nextOffset = 1; nextOffset <= 2; nextOffset++) {
+        if (pageToPlay + nextOffset <= 604) {
+          final nextUrl = _getReciterAudioUrl(pageToPlay + nextOffset);
+          cacheManager.getFileFromCache(nextUrl).then((cached) {
+            if (cached == null) {
+              cacheManager.downloadFile(nextUrl).catchError((_) => null);
+            }
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -503,98 +511,101 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     top50Reciters[i].riwayah.contains(searchQuery))
                 .toList();
 
-            return SizedBox(
-              height: MediaQuery.of(context).size.height * 0.78,
-              child: Column(
-                children: [
-                  const SizedBox(height: 12),
-                  const Text(
-                    'اختر القارئ (50 تلاوة وقارئاً)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.teal),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: TextField(
-                      onChanged: (val) {
-                        setModalState(() {
-                          searchQuery = val.trim();
-                        });
-                      },
-                      style: TextStyle(color: _isNightMode ? Colors.white : Colors.black87),
-                      decoration: InputDecoration(
-                        hintText: 'ابحث باسم الشيخ أو الرواية (ورش / حفص)...',
-                        hintStyle: TextStyle(
-                          color: _isNightMode ? Colors.white54 : Colors.black45,
-                          fontSize: 13,
-                        ),
-                        prefixIcon: const Icon(Icons.search, color: Colors.teal),
-                        filled: true,
-                        fillColor: _isNightMode ? Colors.white10 : Colors.black.withOpacity(0.05),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.78,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    const Text(
+                      'اختر القارئ (50 تلاوة وقارئاً)',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.teal),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: TextField(
+                        onChanged: (val) {
+                          setModalState(() {
+                            searchQuery = val.trim();
+                          });
+                        },
+                        style: TextStyle(color: _isNightMode ? Colors.white : Colors.black87),
+                        decoration: InputDecoration(
+                          hintText: 'ابحث باسم الشيخ أو الرواية (ورش / حفص)...',
+                          hintStyle: TextStyle(
+                            color: _isNightMode ? Colors.white54 : Colors.black45,
+                            fontSize: 13,
+                          ),
+                          prefixIcon: const Icon(Icons.search, color: Colors.teal),
+                          filled: true,
+                          fillColor: _isNightMode ? Colors.white10 : Colors.black.withOpacity(0.05),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: filteredIndices.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, idx) {
-                        final originalIndex = filteredIndices[idx];
-                        final reciter = top50Reciters[originalIndex];
-                        final isSelected = originalIndex == _selectedReciterIndex;
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: filteredIndices.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, idx) {
+                          final originalIndex = filteredIndices[idx];
+                          final reciter = top50Reciters[originalIndex];
+                          final isSelected = originalIndex == _selectedReciterIndex;
 
-                        return ListTile(
-                          leading: CircleAvatar(
-                            radius: 15,
-                            backgroundColor: isSelected ? Colors.teal : Colors.teal.withOpacity(0.15),
-                            child: Text(
-                              '${originalIndex + 1}',
+                          return ListTile(
+                            leading: CircleAvatar(
+                              radius: 15,
+                              backgroundColor: isSelected ? Colors.teal : Colors.teal.withOpacity(0.15),
+                              child: Text(
+                                '${originalIndex + 1}',
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : Colors.teal,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              reciter.name,
                               style: TextStyle(
-                                color: isSelected ? Colors.white : Colors.teal,
-                                fontSize: 12,
+                                color: _isNightMode ? Colors.white : Colors.black87,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: Text(
+                              reciter.riwayah,
+                              style: TextStyle(
+                                color: reciter.riwayah.contains('ورش')
+                                    ? Colors.amber.shade700
+                                    : (_isNightMode ? Colors.white54 : Colors.black54),
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                          title: Text(
-                            reciter.name,
-                            style: TextStyle(
-                              color: _isNightMode ? Colors.white : Colors.black87,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: Text(
-                            reciter.riwayah,
-                            style: TextStyle(
-                              color: reciter.riwayah.contains('ورش')
-                                  ? Colors.amber.shade700
-                                  : (_isNightMode ? Colors.white54 : Colors.black54),
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          trailing: isSelected
-                              ? const Icon(Icons.check_circle, color: Colors.teal)
-                              : null,
-                          onTap: () async {
-                            final prefs = await SharedPreferences.getInstance();
-                            await prefs.setInt('reciter_index', originalIndex);
-                            await _audioPlayer.stop();
-                            setState(() {
-                              _selectedReciterIndex = originalIndex;
-                              _isPlaying = false;
-                            });
-                            if (mounted) Navigator.pop(context);
-                          },
-                        );
-                      },
+                            trailing: isSelected
+                                ? const Icon(Icons.check_circle, color: Colors.teal)
+                                : null,
+                            onTap: () async {
+                              final prefs = await SharedPreferences.getInstance();
+                              await prefs.setInt('reciter_index', originalIndex);
+                              await _audioPlayer.stop();
+                              setState(() {
+                                _selectedReciterIndex = originalIndex;
+                                _isPlaying = false;
+                              });
+                              if (mounted) Navigator.pop(context);
+                            },
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -636,100 +647,103 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return DefaultTabController(
-          length: 2,
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.75,
-            child: Column(
-              children: [
-                TabBar(
-                  labelColor: Colors.teal,
-                  unselectedLabelColor: _isNightMode ? Colors.white70 : Colors.black54,
-                  indicatorColor: Colors.teal,
-                  tabs: const [
-                    Tab(text: 'فهرس السور (114)'),
-                    Tab(text: 'فهرس الأحزاب (60)'),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      ListView.separated(
-                        itemCount: surahsList.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final surah = surahsList[index];
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Colors.teal.withOpacity(0.15),
-                              child: Text(
-                                '${surah.number}',
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: DefaultTabController(
+            length: 2,
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * 0.75,
+              child: Column(
+                children: [
+                  TabBar(
+                    labelColor: Colors.teal,
+                    unselectedLabelColor: _isNightMode ? Colors.white70 : Colors.black54,
+                    indicatorColor: Colors.teal,
+                    tabs: const [
+                      Tab(text: 'فهرس السور (114)'),
+                      Tab(text: 'فهرس الأحزاب (60)'),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        ListView.separated(
+                          itemCount: surahsList.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final surah = surahsList[index];
+                            return ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.teal.withOpacity(0.15),
+                                child: Text(
+                                  '${surah.number}',
+                                  style: const TextStyle(
+                                    color: Colors.teal,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                'سورة ${surah.name}',
+                                style: TextStyle(
+                                  color: _isNightMode ? Colors.white : Colors.black87,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(
+                                surah.type,
+                                style: TextStyle(
+                                  color: _isNightMode ? Colors.white60 : Colors.black54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              trailing: Text(
+                                'صفحة ${surah.startPage}',
                                 style: const TextStyle(
                                   color: Colors.teal,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 13,
                                 ),
                               ),
-                            ),
-                            title: Text(
-                              'سورة ${surah.name}',
-                              style: TextStyle(
-                                color: _isNightMode ? Colors.white : Colors.black87,
-                                fontWeight: FontWeight.bold,
+                              onTap: () {
+                                Navigator.pop(context);
+                                _goToPage(surah.startPage);
+                              },
+                            );
+                          },
+                        ),
+                        ListView.separated(
+                          itemCount: 60,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final hizbNum = index + 1;
+                            final estimatedPage =
+                                (hizbNum == 1) ? 1 : ((hizbNum - 1) * 10 + 2).clamp(1, 604);
+                            return ListTile(
+                              leading: const Icon(Icons.bookmark_border, color: Colors.teal),
+                              title: Text(
+                                'الحزب $hizbNum',
+                                style: TextStyle(
+                                  color: _isNightMode ? Colors.white : Colors.black87,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              surah.type,
-                              style: TextStyle(
-                                color: _isNightMode ? Colors.white60 : Colors.black54,
-                                fontSize: 12,
+                              trailing: Text(
+                                'صفحة $estimatedPage',
+                                style: const TextStyle(color: Colors.teal),
                               ),
-                            ),
-                            trailing: Text(
-                              'صفحة ${surah.startPage}',
-                              style: const TextStyle(
-                                color: Colors.teal,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _goToPage(surah.startPage);
-                            },
-                          );
-                        },
-                      ),
-                      ListView.separated(
-                        itemCount: 60,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final hizbNum = index + 1;
-                          final estimatedPage =
-                              (hizbNum == 1) ? 1 : ((hizbNum - 1) * 10 + 2).clamp(1, 604);
-                          return ListTile(
-                            leading: const Icon(Icons.bookmark_border, color: Colors.teal),
-                            title: Text(
-                              'الحزب $hizbNum',
-                              style: TextStyle(
-                                color: _isNightMode ? Colors.white : Colors.black87,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            trailing: Text(
-                              'صفحة $estimatedPage',
-                              style: const TextStyle(color: Colors.teal),
-                            ),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _goToPage(estimatedPage);
-                            },
-                          );
-                        },
-                      ),
-                    ],
+                              onTap: () {
+                                Navigator.pop(context);
+                                _goToPage(estimatedPage);
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -745,6 +759,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       width: double.infinity,
       height: isLandscape ? null : double.infinity,
       fit: isLandscape ? BoxFit.fitWidth : BoxFit.fill,
+      fadeInDuration: Duration.zero,
       placeholder: (context, url) => SizedBox(
         height: MediaQuery.of(context).size.height,
         child: Center(
@@ -782,7 +797,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 ElevatedButton.icon(
                   onPressed: () {
                     setState(() {});
-                    _startAutoOfflineSync();
+                    _startFastAutoOfflineSync();
                   },
                   icon: const Icon(Icons.refresh),
                   label: const Text('إعادة المحاولة'),
@@ -826,58 +841,60 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          // دعم التكبير والتصغير باللمس وبالنقر المزدوج
-          GestureDetector(
-            onDoubleTapDown: (details) => _doubleTapDetails = details,
-            onDoubleTap: _handleDoubleTap,
-            child: InteractiveViewer(
-              transformationController: _transformationController,
-              minScale: 1.0,
-              maxScale: 3.5,
-              panEnabled: _isZoomed,
-              child: Listener(
-                onPointerDown: (event) {
-                  _pointerDownPosition = event.position;
-                },
-                onPointerUp: (event) {
-                  if (_pointerDownPosition != null) {
-                    final distance = (event.position - _pointerDownPosition!).distance;
-                    if (distance < 10.0) {
-                      setState(() => _showControls = !_showControls);
-                    }
-                  }
-                },
-                child: AbsorbPointer(
-                  // منع تقليب الصفحة أثناء التكبير لتسهيل تحريك الصورة المكبرة باللمس
-                  absorbing: _isZoomed,
-                  child: PageFlipWidget(
-                    key: ValueKey('page_flip_${_flipKeyCounter}_$isLandscape'),
-                    backgroundColor: bgColor,
-                    initialIndex: _initialPageIndex,
-                    lastPage: _buildSingleBookPage(604, isLandscape),
-                    children: List.generate(
-                      604,
-                      (index) => _buildSingleBookPage(index + 1, isLandscape),
-                    ),
-                    onPageFlipped: (index) {
-                      final newPage = index + 1;
-                      if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
-                        setState(() {
-                          _currentPage = newPage;
-                        });
-                        _saveCurrentPage(newPage);
-                        if (_isPlaying) {
-                          _playOrPausePageAudio(forcePlayPage: newPage);
-                        }
+          // التصفح من اليسار إلى اليمين (LTR) مع التكبير والتصغير باللمس
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: GestureDetector(
+              onDoubleTapDown: (details) => _doubleTapDetails = details,
+              onDoubleTap: _handleDoubleTap,
+              child: InteractiveViewer(
+                transformationController: _transformationController,
+                minScale: 1.0,
+                maxScale: 3.5,
+                panEnabled: _isZoomed,
+                child: Listener(
+                  onPointerDown: (event) {
+                    _pointerDownPosition = event.position;
+                  },
+                  onPointerUp: (event) {
+                    if (_pointerDownPosition != null) {
+                      final distance = (event.position - _pointerDownPosition!).distance;
+                      if (distance < 10.0) {
+                        setState(() => _showControls = !_showControls);
                       }
-                    },
+                    }
+                  },
+                  child: AbsorbPointer(
+                    absorbing: _isZoomed,
+                    child: PageFlipWidget(
+                      key: ValueKey('page_flip_${_flipKeyCounter}_$isLandscape'),
+                      backgroundColor: bgColor,
+                      initialIndex: _initialPageIndex,
+                      lastPage: _buildSingleBookPage(604, isLandscape),
+                      children: List.generate(
+                        604,
+                        (index) => _buildSingleBookPage(index + 1, isLandscape),
+                      ),
+                      onPageFlipped: (index) {
+                        final newPage = index + 1;
+                        if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
+                          setState(() {
+                            _currentPage = newPage;
+                          });
+                          _saveCurrentPage(newPage);
+                          if (_isPlaying) {
+                            _playOrPausePageAudio(forcePlayPage: newPage);
+                          }
+                        }
+                      },
+                    ),
                   ),
                 ),
               ),
             ),
           ),
 
-          // زر عائم لإعادة ضبط التكبير سريعاً إذا كان المستخدم مكبّراً للصفحة
+          // زر عائم لإعادة ضبط التكبير سريعاً
           if (_isZoomed)
             Positioned(
               top: 75,
