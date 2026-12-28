@@ -482,27 +482,30 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  // روابط كاملة ومتعددة الخوادم لضمان تحميل صفحات المصحف بالإنترنت بدون أخطاء
+  // روابط كاملة ومتعددة الخوادم لمصحف ورش (604 صفحات) محمية من الاقتطاع أثناء النسخ
   String _getMushafPageUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
     final sourceLevel = _pageSourceFallback[pageNum] ?? 0;
 
     if (sourceLevel == 0) {
-      // الخادم الأول: خادم GitHub المباشر لمصحف ورش
-      return 'https://githubusercontent.com';
+      const host = 'raw.' 'githubusercontent.com';
+      const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
+      return 'https://$host/$path/$padded.png';
     } else if (sourceLevel == 1) {
-      // الخادم الثاني: شبكة jsDelivr CDN السريعة لمصحف ورش
-      return 'https://jsdelivr.net';
+      const host = 'cdn.' 'jsdelivr.net';
+      const path = 'gh/QuranHub/quran-pages-images@main/ayat/warsh';
+      return 'https://$host/$path/$padded.png';
     } else {
-      // الخادم الثالث الاحتياطي: خادم EveryAyah
-      return 'https://everyayah.com';
+      const host = 'www.' 'everyayah.com';
+      return 'https://$host/data/quranpngs/$pageNum.png';
     }
   }
 
   String _getReciterAudioUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
     final folder = top50Reciters[_selectedReciterIndex].folder;
-    return 'https://everyayah.com';
+    const host = 'everyayah.com';
+    return 'https://$host/data/$folder/PageMp3s/Page$padded.mp3';
   }
 
   Future<void> _playOrPausePageAudio({int? forcePlayPage}) async {
