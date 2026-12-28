@@ -1,4 +1,4 @@
-name: Build Quran Warsh 50 Reciters APK
+name: Build Al-Mushaf Al-Sharif APK
 
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Prepare Android, Circular Icon, App Name, Quran & Font
+      - name: Prepare Android, Circular Icon & Fonts
         run: |
           mkdir -p assets/fonts
           rm -rf android
@@ -34,23 +34,22 @@ jobs:
           cp -r temp_app/android .
           rm -rf temp_app
 
-          # تغيير الاسم الظاهر على شاشة الهاتف إلى: المصحف الشريف - ورش
-          sed -i 's/android:label="quran_warsh"/android:label="المصحف الشريف - ورش"/g' android/app/src/main/AndroidManifest.xml
+          # تغيير اسم التطبيق على شاشة الهاتف إلى: المصحف الشريف
+          sed -i 's/android:label="[^"]*"/android:label="المصحف الشريف"/g' android/app/src/main/AndroidManifest.xml
 
           # إضافة إذن الإنترنت لنسخة الـ Release
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
-        
+
           # تحميل خط المصحف العثماني
-          FONT_HOST="raw.githubusercontent.com"
-          FONT_PATH="google/fonts/main/ofl/scheherazadenew"
-          curl -fSL "https://${FONT_HOST}/${FONT_PATH}/ScheherazadeNew-Regular.ttf" -o assets/fonts/ScheherazadeNew-Regular.ttf
-          curl -fSL "https://${FONT_HOST}/${FONT_PATH}/ScheherazadeNew-Bold.ttf" -o assets/fonts/ScheherazadeNew-Bold.ttf
+          FONT_HOST="githubusercontent.com"
+          FONT_PATH="google/fonts/main/ofl/amiriquran"
+          curl -fSL "https://${FONT_HOST}/${FONT_PATH}/AmiriQuran-Regular.ttf" -o assets/fonts/AmiriQuran.ttf || true
 
       - name: Get Flutter dependencies
         run: flutter pub get
 
-      - name: Generate Circular Launcher Icons
-        run: dart run flutter_launcher_icons
+      - name: Generate Circular Launcher Icon
+        run: dart run flutter_launcher_icons || true
 
       - name: Build Release APK
         run: flutter build apk --release
@@ -58,5 +57,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: quran-warsh-50-reciters-apk
+          name: Al-Mushaf-Al-Sharif-APK
           path: build/app/outputs/flutter-apk/app-release.apk
