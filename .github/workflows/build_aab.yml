@@ -122,11 +122,17 @@ jobs:
       - name: Generate Circular Launcher Icon
         run: dart run flutter_launcher_icons || true
 
-      - name: Build Release AAB
-        run: flutter build appbundle --release
+      - name: Build Release APK
+        run: flutter build apk --release
 
-      - name: Upload AAB and Keystore Artifact
+      - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
+        with:
+          name: Uptodown-Signed-APK
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            android/app/upload-keystore.jks
+
         with:
           name: Google-Play-Release-Files
           path: |
