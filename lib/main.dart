@@ -1129,29 +1129,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: SizedBox(
-                          height: 26,
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              trackHeight: 3,
-                              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                            ),
-                            child: Slider(
-                              value: _currentPage.toDouble(),
-                              min: 1,
-                              max: 604,
-                              activeColor: Colors.teal,
-                              inactiveColor: Colors.white24,
-                              onChanged: (val) {
-                                _goToPage(val.round(), isSpreadMode: isSpreadMode);
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
+              
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
