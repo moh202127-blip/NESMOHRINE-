@@ -1,7 +1,9 @@
 name: Build Al-Mushaf Al-Sharif AAB (Google Play)
 
 on:
-  workflow_dispatch: # للتشغيل اليدوي عند الحاجة للنشر
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
