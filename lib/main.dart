@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:page_flip/page_flip.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 void main() async {
@@ -864,28 +863,28 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                       }
                     }
                   },
-                  child: AbsorbPointer(
-                    absorbing: _isZoomed,
-                    PageView.builder(
-  key: ValueKey('mushaf_pager_${_flipKeyCounter}_$isLandscape'),
-  controller: PageController(initialPage: _initialPageIndex),
-  itemCount: 604,
-  onPageChanged: (index) {
-    final newPage = index + 1;
-    if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
-      setState(() => _currentPage = newPage);
-      _saveCurrentPage(newPage);
-      if (_isPlaying) _playOrPausePageAudio(forcePlayPage: newPage);
-    }
-  },
-  itemBuilder: (context, index) => _buildSingleBookPage(index + 1, isLandscape),
-),
+                                  child: AbsorbPointer(
+                  absorbing: _isZoomed,
+                  child: PageView.builder(
+                    key: ValueKey('mushaf_pager_${_flipKeyCounter}_$isLandscape'),
+                    controller: PageController(initialPage: _initialPageIndex),
+                    itemCount: 604,
+                    onPageChanged: (index) {
+                      final newPage = index + 1;
+                      if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
+                        setState(() => _currentPage = newPage);
+                        _saveCurrentPage(newPage);
+                        if (_isPlaying) _playOrPausePageAudio(forcePlayPage: newPage);
+                      }
+                    },
+                    itemBuilder: (context, index) => _buildSingleBookPage(index + 1, isLandscape),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
 
-          // زر عائم لإعادة ضبط التكبير سريعاً
-          if (_isZoomed)
-            Positioned(
-              top: 75,
-              left: 16,
               child: FloatingActionButton.small(
                 backgroundColor: Colors.teal,
                 onPressed: _resetZoom,
