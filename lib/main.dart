@@ -649,8 +649,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   void _showIndexDialog() {
-    final reversedSurahs = surahsList.reversed.toList();
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -679,11 +677,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   Expanded(
                     child: TabBarView(
                       children: [
+                        // ترتيب السور يبدأ من الفاتحة (1) إلى الناس (114)
                         ListView.separated(
-                          itemCount: reversedSurahs.length,
+                          itemCount: surahsList.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (context, index) {
-                            final surah = reversedSurahs[index];
+                            final surah = surahsList[index];
                             final newDisplayPage = _toDisplayPage(surah.startPage);
                             return ListTile(
                               leading: CircleAvatar(
@@ -725,11 +724,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                             );
                           },
                         ),
+                        // ترتيب الأحزاب يبدأ من الحزب 1 إلى الحزب 60
                         ListView.separated(
                           itemCount: 60,
                           separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (context, index) {
-                            final hizbNum = 60 - index;
+                            final hizbNum = index + 1;
                             final originalPage =
                                 (hizbNum == 1) ? 1 : ((hizbNum - 1) * 10 + 2).clamp(1, 604);
                             final newDisplayPage = _toDisplayPage(originalPage);
