@@ -239,7 +239,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   bool? _lastSpreadMode;
 
   int _currentPage = 1;
-  double _pageOffset = 0.0;
   bool _isNightMode = false;
   bool _showControls = true;
   bool _isZoomed = false;
@@ -252,7 +251,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   bool _isPlaying = false;
   bool _isAudioLoading = false;
 
-  // تتبع مصدر الصور البديل لكل صفحة في حال تعذر الخادم الأساسي
   final Map<int, int> _pageSourceFallback = {};
 
   @override
@@ -276,15 +274,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final targetIndex = isSpreadMode ? ((_currentPage - 1) ~/ 2) : (_currentPage - 1);
     if (_pageController == null || _lastSpreadMode != isSpreadMode) {
       _pageController?.dispose();
-      _pageOffset = targetIndex.toDouble();
       _pageController = PageController(initialPage: targetIndex);
-      _pageController!.addListener(() {
-        if (_pageController != null && _pageController!.hasClients && mounted) {
-          setState(() {
-            _pageOffset = _pageController!.page ?? targetIndex.toDouble();
-          });
-        }
-      });
       _lastSpreadMode = isSpreadMode;
     }
     return _pageController!;
@@ -426,8 +416,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     if (_pageController != null && _pageController!.hasClients) {
       _pageController!.animateToPage(
         targetIndex,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeInOutCubic,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
       );
     }
   }
@@ -482,7 +472,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  // روابط كاملة ومتعددة الخوادم لمصحف ورش (604 صفحات) محمية من الاقتطاع أثناء النسخ
   String _getMushafPageUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
     final sourceLevel = _pageSourceFallback[pageNum] ?? 0;
@@ -843,7 +832,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  Widget _buildPageImage(int pageNum) {
+  // عرض صورة الصفحة بحجم كامل الشاشة بدون هوامش أو إطارات
+  Widget _buildFullScreenPageImage(int pageNum) {
     final currentSource = _pageSourceFallback[pageNum] ?? 0;
 
     return CachedNetworkImage(
@@ -851,8 +841,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       imageUrl: _getMushafPageUrl(pageNum),
       width: double.infinity,
       height: double.infinity,
-      fit: BoxFit.contain,
-      fadeInDuration: const Duration(milliseconds: 150),
+      fit: BoxFit.fill,
+      fadeInDuration: const Duration(milliseconds: 120),
       placeholder: (context, url) => Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -920,145 +910,49 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  // بناء صفحة الكتاب: الفاتحة على اليمين وتكملة السور نحو اليسار
-  Widget _buildBookPageView(int itemIndex, bool isSpreadMode) {
+  // بناء الصفحة كاملة الشاشة بدون إطار خارجي
+  Widget _buildFullScreenBookPage(int itemIndex, bool isSpreadMode) {
     final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
-
-    final double delta = itemIndex - _pageOffset;
-    final double clampedDelta = delta.clamp(-1.0, 1.0);
-    final double rotationY = clampedDelta * 0.45;
-    final double shadowIntensity = (clampedDelta.abs() * 0.35).clamp(0.0, 0.35);
 
     Widget content;
 
     if (isSpreadMode) {
-      // في الوضع الأفقي: الصفحة الفردية (الفاتحة = 1) على اليمين، والزوجية (البقرة = 2) على اليسار
       final int rightPage = (itemIndex * 2) + 1;
       final int leftPage = rightPage + 1;
 
       content = Row(
         textDirection: TextDirection.rtl,
         children: [
-          Expanded(
-            child: Stack(
-              children: [
-                _buildPageImage(rightPage),
-                Positioned(
-                  top: 0,
-                  bottom: 0,
-                  left: 0,
-                  width: 18,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withOpacity(_isNightMode ? 0.4 : 0.14),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _buildFullScreenPageImage(rightPage)),
           Container(
-            width: 1.5,
-            color: _isNightMode ? Colors.white24 : Colors.brown.withOpacity(0.25),
+            width: 1,
+            color: _isNightMode ? Colors.white24 : Colors.black12,
           ),
           Expanded(
             child: leftPage <= 604
-                ? Stack(
-                    children: [
-                      _buildPageImage(leftPage),
-                      Positioned(
-                        top: 0,
-                        bottom: 0,
-                        right: 0,
-                        width: 18,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black.withOpacity(_isNightMode ? 0.4 : 0.14),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
+                ? _buildFullScreenPageImage(leftPage)
                 : const SizedBox.shrink(),
           ),
         ],
       );
     } else {
-      final int pageNum = itemIndex + 1;
-      final bool isRightPage = pageNum % 2 != 0;
-
-      content = Stack(
-        children: [
-          Center(child: _buildPageImage(pageNum)),
-          Positioned(
-            top: 0,
-            bottom: 0,
-            right: isRightPage ? 0 : null,
-            left: isRightPage ? null : 0,
-            width: 16,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: isRightPage ? Alignment.centerLeft : Alignment.centerRight,
-                  end: isRightPage ? Alignment.centerRight : Alignment.centerLeft,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(_isNightMode ? 0.35 : 0.10),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
+      content = _buildFullScreenPageImage(itemIndex + 1);
     }
 
-    return Transform(
-      alignment: clampedDelta >= 0 ? Alignment.centerRight : Alignment.centerLeft,
-      transform: Matrix4.identity()
-        ..setEntry(3, 2, 0.001)
-        ..rotateY(rotationY),
-      child: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          color: bgColor,
-          boxShadow: [
-            if (shadowIntensity > 0.01)
-              BoxShadow(
-                color: Colors.black.withOpacity(shadowIntensity),
-                blurRadius: 18,
-                spreadRadius: 2,
-              ),
-          ],
-        ),
-        child: SafeArea(
-          child: ColorFiltered(
-            colorFilter: _isNightMode
-                ? const ColorFilter.matrix([
-                    -1, 0, 0, 0, 255,
-                    0, -1, 0, 0, 255,
-                    0, 0, -1, 0, 255,
-                    0, 0, 0, 1, 0,
-                  ])
-                : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
-            child: content,
-          ),
-        ),
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      color: bgColor,
+      child: ColorFiltered(
+        colorFilter: _isNightMode
+            ? const ColorFilter.matrix([
+                -1, 0, 0, 0, 255,
+                0, -1, 0, 0, 255,
+                0, 0, -1, 0, 255,
+                0, 0, 0, 1, 0,
+              ])
+            : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
+        child: content,
       ),
     );
   }
@@ -1076,7 +970,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          // القراءة بداية من الفاتحة من اليمين وتكملة السور نحو اليسار (RTL)
           Directionality(
             textDirection: TextDirection.rtl,
             child: GestureDetector(
@@ -1098,12 +991,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         final tapX = event.position.dx;
                         final step = isSpreadMode ? 2 : 1;
                         if (tapX < screenWidth * 0.22) {
-                          // النقر على جهة اليسار: تكملة السور للأمام
                           if (_currentPage + step <= 604) {
                             _animateToPage(_currentPage + step, isSpreadMode: isSpreadMode);
                           }
                         } else if (tapX > screenWidth * 0.78) {
-                          // النقر على جهة اليمين: الرجوع للصفحة السابقة نحو الفاتحة
                           if (_currentPage - step >= 1) {
                             _animateToPage(_currentPage - step, isSpreadMode: isSpreadMode);
                           }
@@ -1133,7 +1024,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         }
                       },
                       itemBuilder: (context, index) =>
-                          _buildBookPageView(index, isSpreadMode),
+                          _buildFullScreenBookPage(index, isSpreadMode),
                     ),
                   ),
                 ),
@@ -1222,7 +1113,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               ),
             ),
 
-          // الشريط السفلي: شريط التمرير يبدأ من الفاتحة (1) على اليمين ويتقدم نحو اليسار (604)
+          // الشريط السفلي
           if (_showControls)
             Positioned(
               bottom: 0,
