@@ -58,53 +58,53 @@ const List<ReciterInfo> top50Reciters = [
   ReciterInfo('الشيخ ياسين الجزائري', 'ورش عن نافع', 'warsh/yassin_al_jazaery_64kbps'),
   ReciterInfo('الشيخ إبراهيم الدوسري', 'ورش عن نافع', 'warsh/warsh_ibrahim_aldosary_128kbps'),
   ReciterInfo('الشيخ عبد الباسط عبد الصمد', 'ورش عن نافع', 'warsh/warsh_Abdul_Basit_128kbps'),
-  ReciterInfo('الشيخ مشاري راشد العفاسي (جودة عالية)', 'ورش عن نافع', 'Alafasy_128kbps'),
-  ReciterInfo('الشيخ مشاري راشد العفاسي (متوسطة)', 'ورش عن نافع', 'Alafasy_64kbps'),
-  ReciterInfo('الشيخ عبد الرحمن السديس (جودة عالية)', 'ورش عن نافع', 'Abdurrahmaan_As-Sudais_192kbps'),
-  ReciterInfo('الشيخ عبد الرحمن السديس (متوسطة)', 'ورش عن نافع', 'Abdurrahmaan_As-Sudais_64kbps'),
-  ReciterInfo('الشيخ سعود الشريم (جودة عالية)', 'ورش عن نافع', 'Saood_ash-Shuraym_128kbps'),
-  ReciterInfo('الشيخ سعود الشريم (متوسطة)', 'ورش عن نافع', 'Saood_ash-Shuraym_64kbps'),
-  ReciterInfo('الشيخ ماهر المعيقلي (جودة عالية)', 'ورش عن نافع', 'MaherAlMuaiqly128kbps'),
-  ReciterInfo('الشيخ ماهر المعيقلي (متوسطة)', 'ورش عن نافع', 'Maher_AlMuaiqly_64kbps'),
-  ReciterInfo('الشيخ سعد الغامدي', 'ورش عن نافع', 'Ghamadi_40kbps'),
-  ReciterInfo('الشيخ ياسر الدوسري', 'ورش عن نافع', 'Yasser_Ad-Dussary_128kbps'),
-  ReciterInfo('الشيخ ناصر القطامي', 'ورش عن نافع', 'Nasser_Alqatami_128kbps'),
-  ReciterInfo('الشيخ محمود خليل الحصري (مرتل 128)', 'ورش عن نافع', 'Husary_128kbps'),
-  ReciterInfo('الشيخ محمود خليل الحصري (مرتل 64)', 'ورش عن نافع', 'Husary_64kbps'),
-  ReciterInfo('الشيخ محمود خليل الحصري (مجود 128)', 'ورش عن نافع', 'Husary_128kbps_Mujawwad'),
-  ReciterInfo('الشيخ محمود خليل الحصري (مجود 64)', 'ورش عن نافع', 'Husary_Mujawwad_64kbps'),
-  ReciterInfo('الشيخ محمود خليل الحصري (المعلم)', 'ورش عن نافع', 'Husary_Muallim_128kbps'),
-  ReciterInfo('الشيخ محمد صديق المنشاوي (مرتل)', 'ورش عن نافع', 'Minshawy_Murattal_128kbps'),
-  ReciterInfo('الشيخ محمد صديق المنشاوي (مجود 192)', 'ورش عن نافع', 'Minshawy_Mujawwad_192kbps'),
-  ReciterInfo('الشيخ محمد صديق المنشاوي (مجود 64)', 'ورش عن نافع', 'Minshawy_Mujawwad_64kbps'),
-  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مرتل 192)', 'ورش عن نافع', 'Abdul_Basit_Murattal_192kbps'),
-  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مرتل 64)', 'ورش عن نافع', 'Abdul_Basit_Murattal_64kbps'),
-  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مجود)', 'ورش عن نافع', 'Abdul_Basit_Mujawwad_128kbps'),
+  ReciterInfo('الشيخ مشاري راشد العفاسي (جودة عالية)', 'حفص عن عاصم', 'Alafasy_128kbps'),
+  ReciterInfo('الشيخ مشاري راشد العفاسي (متوسطة)', 'حفص عن عاصم', 'Alafasy_64kbps'),
+  ReciterInfo('الشيخ عبد الرحمن السديس (جودة عالية)', 'حفص عن عاصم', 'Abdurrahmaan_As-Sudais_192kbps'),
+  ReciterInfo('الشيخ عبد الرحمن السديس (متوسطة)', 'حفص عن عاصم', 'Abdurrahmaan_As-Sudais_64kbps'),
+  ReciterInfo('الشيخ سعود الشريم (جودة عالية)', 'حفص عن عاصم', 'Saood_ash-Shuraym_128kbps'),
+  ReciterInfo('الشيخ سعود الشريم (متوسطة)', 'حفص عن عاصم', 'Saood_ash-Shuraym_64kbps'),
+  ReciterInfo('الشيخ ماهر المعيقلي (جودة عالية)', 'حفص عن عاصم', 'MaherAlMuaiqly128kbps'),
+  ReciterInfo('الشيخ ماهر المعيقلي (متوسطة)', 'حفص عن عاصم', 'Maher_AlMuaiqly_64kbps'),
+  ReciterInfo('الشيخ سعد الغامدي', 'حفص عن عاصم', 'Ghamadi_40kbps'),
+  ReciterInfo('الشيخ ياسر الدوسري', 'حفص عن عاصم', 'Yasser_Ad-Dussary_128kbps'),
+  ReciterInfo('الشيخ ناصر القطامي', 'حفص عن عاصم', 'Nasser_Alqatami_128kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مرتل 128)', 'حفص عن عاصم', 'Husary_128kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مرتل 64)', 'حفص عن عاصم', 'Husary_64kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مجود 128)', 'حفص عن عاصم', 'Husary_128kbps_Mujawwad'),
+  ReciterInfo('الشيخ محمود خليل الحصري (مجود 64)', 'حفص عن عاصم', 'Husary_Mujawwad_64kbps'),
+  ReciterInfo('الشيخ محمود خليل الحصري (المعلم)', 'حفص عن عاصم', 'Husary_Muallim_128kbps'),
+  ReciterInfo('الشيخ محمد صديق المنشاوي (مرتل)', 'حفص عن عاصم', 'Minshawy_Murattal_128kbps'),
+  ReciterInfo('الشيخ محمد صديق المنشاوي (مجود 192)', 'حفص عن عاصم', 'Minshawy_Mujawwad_192kbps'),
+  ReciterInfo('الشيخ محمد صديق المنشاوي (مجود 64)', 'حفص عن عاصم', 'Minshawy_Mujawwad_64kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مرتل 192)', 'حفص عن عاصم', 'Abdul_Basit_Murattal_192kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مرتل 64)', 'حفص عن عاصم', 'Abdul_Basit_Murattal_64kbps'),
+  ReciterInfo('الشيخ عبد الباسط عبد الصمد (مجود)', 'حفص عن عاصم', 'Abdul_Basit_Mujawwad_128kbps'),
   ReciterInfo('الشيخ أبو بكر الشاطري (جودة عالية)', 'حفص عن عاصم', 'Abu_Bakr_Ash-Shaatree_128kbps'),
-  ReciterInfo('الشيخ أبو بكر الشاطري (متوسطة)', 'ورش عن نافع', 'Abu_Bakr_Ash-Shaatree_64kbps'),
-  ReciterInfo('الشيخ أحمد بن علي العجمي (128)', 'ورش عن نافع', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
-  ReciterInfo('الشيخ أحمد بن علي العجمي (64)', 'ورش عن نافع', 'Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com'),
-  ReciterInfo('الشيخ علي بن عبد الرحمن الحذيفي (128)', 'ورش عن نافع', 'Hudhaify_128kbps'),
-  ReciterInfo('الشيخ علي بن عبد الرحمن الحذيفي (64)', 'ورش عن نافع', 'Hudhaify_64kbps'),
-  ReciterInfo('الشيخ محمد أيوب (جودة عالية)', 'ورش عن نافع', 'Muhammad_Ayyoub_128kbps'),
-  ReciterInfo('الشيخ محمد أيوب (متوسطة)', 'ورش عن نافع', 'Muhammad_Ayyoub_64kbps'),
-  ReciterInfo('الشيخ محمد جبريل (جودة عالية)', 'ورش عن نافع', 'Muhammad_Jibreel_128kbps'),
-  ReciterInfo('الشيخ محمد جبريل (متوسطة)', 'ورش عن نافع', 'Muhammad_Jibreel_64kbps'),
-  ReciterInfo('الشيخ هاني الرفاعي (جودة عالية)', 'ورش عن نافع', 'Hani_Rifai_192kbps'),
-  ReciterInfo('الشيخ هاني الرفاعي (متوسطة)', 'ورش عن نافع', 'Hani_Rifai_64kbps'),
-  ReciterInfo('الشيخ عبد الله بصفر (جودة عالية)', 'ورش عن نافع', 'Abdullah_Basfar_192kbps'),
-  ReciterInfo('الشيخ عبد الله بصفر (متوسطة)', 'ورش عن نافع', 'Abdullah_Basfar_64kbps'),
-  ReciterInfo('الشيخ عبد الله عواد الجهني', 'ورش عن نافع', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps'),
-  ReciterInfo('الشيخ صلاح البدير', 'ورش عن نافع', 'Salah_Al_Budair_128kbps'),
-  ReciterInfo('الشيخ عبد المحسن القاسم', 'ورش عن نافع', 'Muhsin_Al_Qasim_192kbps'),
-  ReciterInfo('الشيخ صلاح بو خاطر', 'ورش عن نافع', 'Salaah_AbdulRahman_Bukhatir_128kbps'),
-  ReciterInfo('الشيخ عبد الله المطرود', 'ورش عن نافع', 'Abdullah_Matroud_128kbps'),
-  ReciterInfo('الشيخ محمد محمود الطبلاوي (128)', 'ورش عن نافع', 'Mohammad_al_Tablaway_128kbps'),
-  ReciterInfo('الشيخ محمد محمود الطبلاوي (64)', 'ورش عن نافع', 'Mohammad_al_Tablaway_64kbps'),
-  ReciterInfo('الشيخ أحمد نعينع', 'ورش عن نافع', 'Ahmed_Neana_128kbps'),
-  ReciterInfo('الشيخ خليفة الطنيجي', 'ورش عن نافع', 'khalefa_al_tunaiji_64kbps'),
-  ReciterInfo('الشيخ محمود علي البنا', 'ورش عن نافع', 'mahmoud_ali_al_banna_32kbps'),
-  ReciterInfo('الشيخ خالد عبد الله القحطاني', 'ورش عن نافع', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
+  ReciterInfo('الشيخ أبو بكر الشاطري (متوسطة)', 'حفص عن عاصم', 'Abu_Bakr_Ash-Shaatree_64kbps'),
+  ReciterInfo('الشيخ أحمد بن علي العجمي (128)', 'حفص عن عاصم', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
+  ReciterInfo('الشيخ أحمد بن علي العجمي (64)', 'حفص عن عاصم', 'Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com'),
+  ReciterInfo('الشيخ علي بن عبد الرحمن الحذيفي (128)', 'حفص عن عاصم', 'Hudhaify_128kbps'),
+  ReciterInfo('الشيخ علي بن عبد الرحمن الحذيفي (64)', 'حفص عن عاصم', 'Hudhaify_64kbps'),
+  ReciterInfo('الشيخ محمد أيوب (جودة عالية)', 'حفص عن عاصم', 'Muhammad_Ayyoub_128kbps'),
+  ReciterInfo('الشيخ محمد أيوب (متوسطة)', 'حفص عن عاصم', 'Muhammad_Ayyoub_64kbps'),
+  ReciterInfo('الشيخ محمد جبريل (جودة عالية)', 'حفص عن عاصم', 'Muhammad_Jibreel_128kbps'),
+  ReciterInfo('الشيخ محمد جبريل (متوسطة)', 'حفص عن عاصم', 'Muhammad_Jibreel_64kbps'),
+  ReciterInfo('الشيخ هاني الرفاعي (جودة عالية)', 'حفص عن عاصم', 'Hani_Rifai_192kbps'),
+  ReciterInfo('الشيخ هاني الرفاعي (متوسطة)', 'حفص عن عاصم', 'Hani_Rifai_64kbps'),
+  ReciterInfo('الشيخ عبد الله بصفر (جودة عالية)', 'حفص عن عاصم', 'Abdullah_Basfar_192kbps'),
+  ReciterInfo('الشيخ عبد الله بصفر (متوسطة)', 'حفص عن عاصم', 'Abdullah_Basfar_64kbps'),
+  ReciterInfo('الشيخ عبد الله عواد الجهني', 'حفص عن عاصم', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps'),
+  ReciterInfo('الشيخ صلاح البدير', 'حفص عن عاصم', 'Salah_Al_Budair_128kbps'),
+  ReciterInfo('الشيخ عبد المحسن القاسم', 'حفص عن عاصم', 'Muhsin_Al_Qasim_192kbps'),
+  ReciterInfo('الشيخ صلاح بو خاطر', 'حفص عن عاصم', 'Salaah_AbdulRahman_Bukhatir_128kbps'),
+  ReciterInfo('الشيخ عبد الله المطرود', 'حفص عن عاصم', 'Abdullah_Matroud_128kbps'),
+  ReciterInfo('الشيخ محمد محمود الطبلاوي (128)', 'حفص عن عاصم', 'Mohammad_al_Tablaway_128kbps'),
+  ReciterInfo('الشيخ محمد محمود الطبلاوي (64)', 'حفص عن عاصم', 'Mohammad_al_Tablaway_64kbps'),
+  ReciterInfo('الشيخ أحمد نعينع', 'حفص عن عاصم', 'Ahmed_Neana_128kbps'),
+  ReciterInfo('الشيخ خليفة الطنيجي', 'حفص عن عاصم', 'khalefa_al_tunaiji_64kbps'),
+  ReciterInfo('الشيخ محمود علي البنا', 'حفص عن عاصم', 'mahmoud_ali_al_banna_32kbps'),
+  ReciterInfo('الشيخ خالد عبد الله القحطاني', 'حفص عن عاصم', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
 ];
 
 // فهرس السور الـ 114 مطابق لصفحات مصحف ورش (604 صفحات)
@@ -235,10 +235,9 @@ class QuranReaderScreen extends StatefulWidget {
 class _QuranReaderScreenState extends State<QuranReaderScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final TransformationController _transformationController = TransformationController();
+  late final PageController _pageController;
 
   int _currentPage = 1;
-  int _initialPageIndex = 0;
-  int _flipKeyCounter = 0;
   bool _isNightMode = false;
   bool _showControls = true;
   bool _isZoomed = false;
@@ -256,6 +255,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: 0);
     _loadSavedData();
     _setupAudioListeners();
     _transformationController.addListener(_onZoomChanged);
@@ -265,6 +265,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   void dispose() {
     _transformationController.removeListener(_onZoomChanged);
     _transformationController.dispose();
+    _pageController.dispose();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -327,25 +328,26 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     if (mounted) {
       setState(() {
         _currentPage = savedPage.clamp(1, 604);
-        _initialPageIndex = _currentPage - 1;
         _bookmarkedPage = savedBookmark.clamp(1, 604);
         _isNightMode = savedNight;
         _selectedReciterIndex = savedReciter.clamp(0, top50Reciters.length - 1);
-        _flipKeyCounter++;
       });
+
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(_currentPage - 1);
+      }
     }
 
     _startFastAutoOfflineSync();
   }
 
-  // تحميل وحفظ سريع للمصحف (100 صفحات متوازية في نفس اللحظة)
+  // تحميل وحفظ متوازن للمصحف (15 صفحة في الدفعة لحماية الذاكرة والشبكة)
   Future<void> _startFastAutoOfflineSync() async {
     if (_isAutoSyncRunning) return;
     _isAutoSyncRunning = true;
 
     final cacheManager = DefaultCacheManager();
 
-    // ترتيب ذكي يبدأ بالصفحة الحالية وما حولها ثم بقية الصفحات
     final List<int> orderedPages = [];
     for (int offset = 0; offset < 604; offset++) {
       final forward = _currentPage + offset;
@@ -359,7 +361,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     }
 
     int readyCount = 0;
-    const int batchSize = 100; // تحميل 100 صفحة في وقت واحد لتسريع الحفظ 100x
+    const int batchSize = 15;
 
     for (int i = 0; i < orderedPages.length; i += batchSize) {
       if (!mounted) break;
@@ -424,15 +426,16 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final validPage = targetPage.clamp(1, 604);
     setState(() {
       _currentPage = validPage;
-      _initialPageIndex = validPage - 1;
-      _flipKeyCounter++;
     });
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(validPage - 1);
+    }
     _saveCurrentPage(validPage);
   }
 
   String _getWarshPageUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
-    const host = 'raw.' 'githubusercontent.com';
+    const host = 'githubusercontent.com';
     const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
     return 'https://$host/$path/$padded.png';
   }
@@ -531,7 +534,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         },
                         style: TextStyle(color: _isNightMode ? Colors.white : Colors.black87),
                         decoration: InputDecoration(
-                          hintText: 'ابحث باسم الشيخ أو الرواية (ورش )...',
+                          hintText: 'ابحث باسم الشيخ أو الرواية (ورش / حفص)...',
                           hintStyle: TextStyle(
                             color: _isNightMode ? Colors.white54 : Colors.black45,
                             fontSize: 13,
@@ -840,7 +843,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          //التصفح من اليمين إلى اليسار (RTL) مع التكبير والتصغير باللمس
+          // التصفح من اليمين إلى اليسار (RTL) مع التكبير والتصغير باللمس
           Directionality(
             textDirection: TextDirection.rtl,
             child: GestureDetector(
@@ -863,34 +866,32 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                       }
                     }
                   },
-                                  child: AbsorbPointer(
-                  absorbing: _isZoomed,
-                  child: PageView.builder(
-                    key: ValueKey('mushaf_pager_${_flipKeyCounter}_$isLandscape'),
-                    controller: PageController(initialPage: _initialPageIndex),
-                    itemCount: 604,
-                    onPageChanged: (index) {
-                      final newPage = index + 1;
-                      if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
-                        setState(() => _currentPage = newPage);
-                        _saveCurrentPage(newPage);
-                        if (_isPlaying) _playOrPausePageAudio(forcePlayPage: newPage);
-                      }
-                    },
-                    itemBuilder: (context, index) => _buildSingleBookPage(index + 1, isLandscape),
+                  child: AbsorbPointer(
+                    absorbing: _isZoomed,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: 604,
+                      onPageChanged: (index) {
+                        final newPage = index + 1;
+                        if (newPage != _currentPage && newPage >= 1 && newPage <= 604) {
+                          setState(() => _currentPage = newPage);
+                          _saveCurrentPage(newPage);
+                          if (_isPlaying) _playOrPausePageAudio(forcePlayPage: newPage);
+                        }
+                      },
+                      itemBuilder: (context, index) => _buildSingleBookPage(index + 1, isLandscape),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-                        if (_isZoomed)
-                         Positioned(
-                         top: 75,
-                         left: 16,
-             child: FloatingActionButton.small(onPressed: _resetZoom, child: const Icon(Icons.zoom_out_map)),
-  ),
-          
+
+          // زر إعادة الحجم الطبيعي عند التكبير
+          if (_isZoomed)
+            Positioned(
+              bottom: _showControls ? 110 : 20,
+              left: 20,
               child: FloatingActionButton.small(
                 backgroundColor: Colors.teal,
                 onPressed: _resetZoom,
