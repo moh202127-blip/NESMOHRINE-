@@ -14,16 +14,16 @@ void main() async {
     DeviceOrientation.landscapeRight,
   ]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  runApp(const QuranWarshApp());
+  runApp(const AlMushafAlSharifApp());
 }
 
-class QuranWarshApp extends StatelessWidget {
-  const QuranWarshApp({super.key});
+class AlMushafAlSharifApp extends StatelessWidget {
+  const AlMushafAlSharifApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'مصحف ورش عن نافع',
+      title: 'المصحف الشريف',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.teal,
@@ -235,14 +235,15 @@ class QuranReaderScreen extends StatefulWidget {
 class _QuranReaderScreenState extends State<QuranReaderScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final TransformationController _transformationController = TransformationController();
-  late final PageController _pageController;
+  PageController? _pageController;
+  bool? _lastSpreadMode;
 
   int _currentPage = 1;
   double _pageOffset = 0.0;
   bool _isNightMode = false;
   bool _showControls = true;
   bool _isZoomed = false;
-  bool _isTwoPageBookMode = true; // تفعيل وضع الصفحتين المتقابلتين تلقائياً في الوضع الأفقي
+  bool _isTwoPageBookMode = true;
   int _bookmarkedPage = 1;
   Offset? _pointerDownPosition;
   TapDownDetails? _doubleTapDetails;
@@ -257,14 +258,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: 0);
-    _pageController.addListener(() {
-      if (_pageController.hasClients && mounted) {
-        setState(() {
-          _pageOffset = _pageController.page ?? 0.0;
-        });
-      }
-    });
     _loadSavedData();
     _setupAudioListeners();
     _transformationController.addListener(_onZoomChanged);
@@ -274,9 +267,27 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   void dispose() {
     _transformationController.removeListener(_onZoomChanged);
     _transformationController.dispose();
-    _pageController.dispose();
+    _pageController?.dispose();
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  PageController _ensurePageController(bool isSpreadMode) {
+    final targetIndex = isSpreadMode ? ((_currentPage - 1) ~/ 2) : (_currentPage - 1);
+    if (_pageController == null || _lastSpreadMode != isSpreadMode) {
+      _pageController?.dispose();
+      _pageOffset = targetIndex.toDouble();
+      _pageController = PageController(initialPage: targetIndex);
+      _pageController!.addListener(() {
+        if (_pageController != null && _pageController!.hasClients && mounted) {
+          setState(() {
+            _pageOffset = _pageController!.page ?? targetIndex.toDouble();
+          });
+        }
+      });
+      _lastSpreadMode = isSpreadMode;
+    }
+    return _pageController!;
   }
 
   void _onZoomChanged() {
@@ -319,7 +330,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     _audioPlayer.onPlayerComplete.listen((_) {
       if (_currentPage < 604) {
         final nextPage = _currentPage + 1;
-        _animateToPage(nextPage);
+        final isSpread = _lastSpreadMode ?? false;
+        _animateToPage(nextPage, isSpreadMode: isSpread);
         _playOrPausePageAudio(forcePlayPage: nextPage);
       } else {
         setState(() => _isPlaying = false);
@@ -342,8 +354,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _selectedReciterIndex = savedReciter.clamp(0, top50Reciters.length - 1);
       });
 
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(_currentPage - 1);
+      final isSpread = _lastSpreadMode ?? false;
+      final targetIndex = isSpread ? ((_currentPage - 1) ~/ 2) : (_currentPage - 1);
+      if (_pageController != null && _pageController!.hasClients) {
+        _pageController!.jumpToPage(targetIndex);
       }
     }
 
@@ -437,8 +451,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     setState(() {
       _currentPage = validPage;
     });
-    if (_pageController.hasClients) {
-      _pageController.jumpToPage(targetIndex);
+    if (_pageController != null && _pageController!.hasClients) {
+      _pageController!.jumpToPage(targetIndex);
     }
     _saveCurrentPage(validPage);
   }
@@ -448,8 +462,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final validPage = targetPage.clamp(1, 604);
     final targetIndex = isSpreadMode ? ((validPage - 1) ~/ 2) : (validPage - 1);
 
-    if (_pageController.hasClients) {
-      _pageController.animateToPage(
+    if (_pageController != null && _pageController!.hasClients) {
+      _pageController!.animateToPage(
         targetIndex,
         duration: const Duration(milliseconds: 420),
         curve: Curves.easeInOutCubic,
@@ -916,31 +930,30 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  // بناء صفحة واحدة بتأثير الكتاب المجلّد (ظل الكعب وتقليب 3D)
+  // بناء صفحة الكتاب مع تأثير الطي ثلاثي الأبعاد وظل كعب المصحف
   Widget _buildBookPageView(int itemIndex, bool isSpreadMode) {
     final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
 
-    // حساب زاوية طي الصفحة الواقعية عند التقليب من اليمين إلى اليسار
     final double delta = itemIndex - _pageOffset;
     final double clampedDelta = delta.clamp(-1.0, 1.0);
-    final double rotationY = clampedDelta * 0.45;
+    // زاوية الطي متوافقة مع التقليب من اليسار إلى اليمين
+    final double rotationY = -clampedDelta * 0.45;
     final double shadowIntensity = (clampedDelta.abs() * 0.35).clamp(0.0, 0.35);
 
     Widget content;
 
     if (isSpreadMode) {
-      // في وضع الكتاب المفتوح (صفحتان متقابلتان: الفردية يميناً والزوجية يساراً)
+      // في الوضع الأفقي: سورة الفاتحة (الصفحة الفردية) على اليمين والصفحة الزوجية على اليسار
       final int rightPage = (itemIndex * 2) + 1;
       final int leftPage = rightPage + 1;
 
       content = Row(
+        textDirection: TextDirection.rtl,
         children: [
-          // الصفحة اليمنى (الفردية)
           Expanded(
             child: Stack(
               children: [
                 _buildPageImage(rightPage),
-                // ظل كعب الكتاب الداخلي على الحافة اليسرى للصفحة اليمنى
                 Positioned(
                   top: 0,
                   bottom: 0,
@@ -962,18 +975,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               ],
             ),
           ),
-          // خط منتصف الكتاب (الكعب)
           Container(
             width: 1.5,
             color: _isNightMode ? Colors.white24 : Colors.brown.withOpacity(0.25),
           ),
-          // الصفحة اليسرى (الزوجية)
           Expanded(
             child: leftPage <= 604
                 ? Stack(
                     children: [
                       _buildPageImage(leftPage),
-                      // ظل كعب الكتاب الداخلي على الحافة اليمنى للصفحة اليسرى
                       Positioned(
                         top: 0,
                         bottom: 0,
@@ -999,7 +1009,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         ],
       );
     } else {
-      // في الوضع الطولي: صفحة واحدة مع ظل كعب المصحف على اليمين (للصفحات الفردية) أو اليسار (للزوجية)
+      // في الوضع الطولي: سورة الفاتحة (صفحة 1) تبدأ بظل الكعب على اليمين
       final int pageNum = itemIndex + 1;
       final bool isRightPage = pageNum % 2 != 0;
 
@@ -1030,7 +1040,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     }
 
     return Transform(
-      alignment: clampedDelta >= 0 ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: clampedDelta >= 0 ? Alignment.centerLeft : Alignment.centerRight,
       transform: Matrix4.identity()
         ..setEntry(3, 2, 0.001)
         ..rotateY(rotationY),
@@ -1072,14 +1082,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final bool isSpreadMode = isLandscape && _isTwoPageBookMode;
     final int totalItems = isSpreadMode ? 302 : 604;
     final screenWidth = MediaQuery.of(context).size.width;
+    final pageController = _ensurePageController(isSpreadMode);
 
     return Scaffold(
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          // التصفح على شكل كتاب من اليمين إلى اليسار (RTL)
+          // سورة الفاتحة تبدأ من اليمين وتقليب الصفحات من اليسار إلى اليمين (LTR)
           Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: TextDirection.ltr,
             child: GestureDetector(
               onDoubleTapDown: (details) => _doubleTapDetails = details,
               onDoubleTap: _handleDoubleTap,
@@ -1098,13 +1109,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                       if (distance < 10.0) {
                         final tapX = event.position.dx;
                         final step = isSpreadMode ? 2 : 1;
-                        if (tapX < screenWidth * 0.22) {
-                          // النقر على اليسار: تقليب الصفحة للأمام
+                        if (tapX > screenWidth * 0.78) {
+                          // النقر على اليمين: تقليب الصفحة للأمام
                           if (_currentPage + step <= 604) {
                             _animateToPage(_currentPage + step, isSpreadMode: isSpreadMode);
                           }
-                        } else if (tapX > screenWidth * 0.78) {
-                          // النقر على اليمين: تقليب الصفحة للخلف
+                        } else if (tapX < screenWidth * 0.22) {
+                          // النقر على اليسار: تقليب الصفحة للخلف
                           if (_currentPage - step >= 1) {
                             _animateToPage(_currentPage - step, isSpreadMode: isSpreadMode);
                           }
@@ -1118,11 +1129,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     absorbing: _isZoomed,
                     child: PageView.builder(
                       key: ValueKey('book_view_$isSpreadMode'),
-                      controller: PageController(
-                        initialPage: isSpreadMode
-                            ? ((_currentPage - 1) ~/ 2)
-                            : (_currentPage - 1),
-                      ),
+                      controller: pageController,
                       itemCount: totalItems,
                       onPageChanged: (index) {
                         final newPage = isSpreadMode ? ((index * 2) + 1) : (index + 1);
@@ -1235,7 +1242,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               ),
             ),
 
-          // الشريط السفلي مع شريط التمرير من اليمين إلى اليسار
+          // الشريط السفلي مع شريط التمرير من اليسار (1) إلى اليمين (604)
           if (_showControls)
             Positioned(
               bottom: 0,
@@ -1252,7 +1259,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Directionality(
-                        textDirection: TextDirection.rtl,
+                        textDirection: TextDirection.ltr,
                         child: SizedBox(
                           height: 26,
                           child: SliderTheme(
