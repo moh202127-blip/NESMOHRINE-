@@ -1,1 +1,133 @@
+name: Build Al-Mushaf Al-Sharif AAB (Google Play)
+
+on:
+  workflow_dispatch: # للتشغيل اليدوي عند الحاجة للنشر
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Prepare Android, Signing, Icon & Fonts
+        run: |
+          mkdir -p assets/fonts
+          rm -rf android
+          # ملاحظة: غير com.kernane.mushaf إلى معرّف فريد خاص بك إذا أردت
+          flutter create --org com.kernane.mushaf --project-name quran_warsh temp_app
+          cp -r temp_app/android .
+          rm -rf temp_app
+
+          # تغيير اسم التطبيق إلى: المصحف الشريف
+          sed -i 's/android:label="[^"]*"/android:label="المصحف الشريف"/g' android/app/src/main/AndroidManifest.xml
+
+          # إضافة إذن الإنترنت
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
+
+          # 1. إنشاء مفتاح التوقيع وملف key.properties
+          keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias "${{ secrets.KEY_ALIAS }}" -storepass "${{ secrets.KEYSTORE_PASSWORD }}" -keypass "${{ secrets.KEY_PASSWORD }}" -dname "CN=Mushaf, OU=Dev, O=App, L=Algiers, S=Algiers, C=DZ"
+          
+          cat <<EOF > android/key.properties
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+          # 2. تهيئة ملف build.gradle.kts لقراءة مفتاح التوقيع
+          cat <<'EOF' > android/app/build.gradle.kts
+          import java.util.Properties
+          import java.io.FileInputStream
+
+          plugins {
+              id("com.android.application")
+              id("kotlin-android")
+              id("dev.flutter.flutter-gradle-plugin")
+          }
+
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          android {
+              namespace = "com.kernane.mushaf.quran_warsh"
+              compileSdk = flutter.compileSdkVersion
+              ndkVersion = flutter.ndkVersion
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_11
+                  targetCompatibility = JavaVersion.VERSION_11
+              }
+
+              kotlinOptions {
+                  jvmTarget = JavaVersion.VERSION_11.toString()
+              }
+
+              defaultConfig {
+                  applicationId = "com.kernane.mushaf.quran_warsh"
+                  minSdk = flutter.minSdkVersion
+                  targetSdk = flutter.targetSdkVersion
+                  versionCode = flutter.versionCode
+                  versionName = flutter.versionName
+              }
+
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties.getProperty("keyAlias")
+                      keyPassword = keystoreProperties.getProperty("keyPassword")
+                      storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+                      storePassword = keystoreProperties.getProperty("storePassword")
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig = signingConfigs.getByName("release")
+                  }
+              }
+          }
+
+          flutter {
+              source = "../.."
+          }
+          EOF
+
+          # تحميل خط المصحف العثماني
+          FONT_HOST="githubusercontent.com"
+          FONT_PATH="google/fonts/main/ofl/amiriquran"
+          curl -fSL "https://${FONT_HOST}/${FONT_PATH}/AmiriQuran-Regular.ttf" -o assets/fonts/AmiriQuran.ttf || true
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Circular Launcher Icon
+        run: dart run flutter_launcher_icons || true
+
+      - name: Build Release AAB
+        run: flutter build appbundle --release
+
+      - name: Upload AAB and Keystore Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Google-Play-Release-Files
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            android/app/upload-keystore.jks
 
