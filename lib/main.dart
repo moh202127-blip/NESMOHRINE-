@@ -884,7 +884,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ),
           ),
         ),
-
+                        if (_isZoomed)
+                         Positioned(
+                         top: 75,
+                         left: 16,
+             child: FloatingActionButton.small(onPressed: _resetZoom, child: const Icon(Icons.zoom_out_map)),
+  ),
+          
               child: FloatingActionButton.small(
                 backgroundColor: Colors.teal,
                 onPressed: _resetZoom,
