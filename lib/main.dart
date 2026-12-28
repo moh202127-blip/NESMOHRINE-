@@ -248,12 +248,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   Offset? _pointerDownPosition;
   TapDownDetails? _doubleTapDetails;
 
-  int _cachedPagesCount = 0;
-  bool _isAutoSyncRunning = false;
-
   int _selectedReciterIndex = 0;
   bool _isPlaying = false;
   bool _isAudioLoading = false;
+
+  // تتبع مصدر الصور البديل لكل صفحة في حال تعذر الخادم الأساسي
+  final Map<int, int> _pageSourceFallback = {};
 
   @override
   void initState() {
@@ -359,59 +359,19 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       if (_pageController != null && _pageController!.hasClients) {
         _pageController!.jumpToPage(targetIndex);
       }
+      _precacheAdjacentPages(_currentPage);
     }
-
-    _startFastAutoOfflineSync();
   }
 
-  Future<void> _startFastAutoOfflineSync() async {
-    if (_isAutoSyncRunning) return;
-    _isAutoSyncRunning = true;
-
-    final cacheManager = DefaultCacheManager();
-
-    final List<int> orderedPages = [];
-    for (int offset = 0; offset < 604; offset++) {
-      final forward = _currentPage + offset;
-      if (forward <= 604 && !orderedPages.contains(forward)) {
-        orderedPages.add(forward);
-      }
-      final backward = _currentPage - offset;
-      if (backward >= 1 && !orderedPages.contains(backward)) {
-        orderedPages.add(backward);
+  void _precacheAdjacentPages(int centerPage) {
+    if (!mounted) return;
+    for (final offset in [1, 2, -1]) {
+      final p = centerPage + offset;
+      if (p >= 1 && p <= 604) {
+        precacheImage(CachedNetworkImageProvider(_getMushafPageUrl(p)), context)
+            .catchError((_) {});
       }
     }
-
-    int readyCount = 0;
-    const int batchSize = 15;
-
-    for (int i = 0; i < orderedPages.length; i += batchSize) {
-      if (!mounted) break;
-      final batch = orderedPages.skip(i).take(batchSize).toList();
-
-      await Future.wait(
-        batch.map((pageNum) async {
-          final url = _getWarshPageUrl(pageNum);
-          try {
-            final existingFile = await cacheManager.getFileFromCache(url);
-            if (existingFile != null) {
-              readyCount++;
-            } else {
-              await cacheManager.downloadFile(url);
-              readyCount++;
-            }
-          } catch (_) {}
-        }),
-      );
-
-      if (mounted) {
-        setState(() {
-          _cachedPagesCount = readyCount.clamp(0, 604);
-        });
-      }
-    }
-
-    _isAutoSyncRunning = false;
   }
 
   Future<void> _saveCurrentPage(int page) async {
@@ -455,6 +415,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _pageController!.jumpToPage(targetIndex);
     }
     _saveCurrentPage(validPage);
+    _precacheAdjacentPages(validPage);
   }
 
   void _animateToPage(int targetPage, {bool isSpreadMode = false}) {
@@ -521,18 +482,27 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  String _getWarshPageUrl(int pageNum) {
+  // روابط كاملة ومتعددة الخوادم لضمان تحميل صفحات المصحف بالإنترنت بدون أخطاء
+  String _getMushafPageUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
-    const host = 'raw.' 'githubusercontent.com';
-    const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
-    return 'https://$host/$path/$padded.png';
+    final sourceLevel = _pageSourceFallback[pageNum] ?? 0;
+
+    if (sourceLevel == 0) {
+      // الخادم الأول: خادم GitHub المباشر لمصحف ورش
+      return 'https://githubusercontent.com';
+    } else if (sourceLevel == 1) {
+      // الخادم الثاني: شبكة jsDelivr CDN السريعة لمصحف ورش
+      return 'https://jsdelivr.net';
+    } else {
+      // الخادم الثالث الاحتياطي: خادم EveryAyah
+      return 'https://everyayah.com';
+    }
   }
 
   String _getReciterAudioUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
     final folder = top50Reciters[_selectedReciterIndex].folder;
-    const host = 'everyayah.com';
-    return 'https://$host/data/$folder/PageMp3s/Page$padded.mp3';
+    return 'https://everyayah.com';
   }
 
   Future<void> _playOrPausePageAudio({int? forcePlayPage}) async {
@@ -548,29 +518,20 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
     try {
       final url = _getReciterAudioUrl(pageToPlay);
-      final cacheManager = DefaultCacheManager();
-
-      FileInfo? fileInfo = await cacheManager.getFileFromCache(url);
-      fileInfo ??= await cacheManager.downloadFile(url);
-
       await _audioPlayer.stop();
-      await _audioPlayer.play(DeviceFileSource(fileInfo.file.path));
+      await _audioPlayer.play(UrlSource(url));
 
-      for (int nextOffset = 1; nextOffset <= 2; nextOffset++) {
-        if (pageToPlay + nextOffset <= 604) {
-          final nextUrl = _getReciterAudioUrl(pageToPlay + nextOffset);
-          cacheManager.getFileFromCache(nextUrl).then((cached) {
-            if (cached == null) {
-              cacheManager.downloadFile(nextUrl).catchError((_) => null);
-            }
-          });
+      final cacheManager = DefaultCacheManager();
+      cacheManager.getFileFromCache(url).then((cached) {
+        if (cached == null) {
+          cacheManager.downloadFile(url).catchError((_) => null);
         }
-      }
+      });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('يرجى الاتصال بالإنترنت لمرة واحدة لحفظ تلاوة هذه الصفحة في الهاتف'),
+            content: Text('تعذر تشغيل التلاوة، يرجى التحقق من اتصال الإنترنت'),
           ),
         );
       }
@@ -880,12 +841,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   Widget _buildPageImage(int pageNum) {
+    final currentSource = _pageSourceFallback[pageNum] ?? 0;
+
     return CachedNetworkImage(
-      imageUrl: _getWarshPageUrl(pageNum),
+      key: ValueKey('page_${pageNum}_src_$currentSource'),
+      imageUrl: _getMushafPageUrl(pageNum),
       width: double.infinity,
       height: double.infinity,
       fit: BoxFit.contain,
-      fadeInDuration: Duration.zero,
+      fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (context, url) => Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -901,49 +865,71 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ],
         ),
       ),
-      errorWidget: (context, url, error) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.wifi_off, color: Colors.red, size: 38),
-              const SizedBox(height: 8),
-              Text(
-                'يرجى الاتصال بالإنترنت لتحميل صفحة $pageNum',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.red, fontSize: 14),
-              ),
-              const SizedBox(height: 10),
-              ElevatedButton.icon(
-                onPressed: () {
-                  setState(() {});
-                  _startFastAutoOfflineSync();
-                },
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('إعادة المحاولة'),
-              ),
-            ],
+      errorWidget: (context, url, error) {
+        if (currentSource < 2) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _pageSourceFallback[pageNum] = currentSource + 1;
+              });
+            }
+          });
+          return const Center(child: CircularProgressIndicator(color: Colors.teal));
+        }
+
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.wifi_off, color: Colors.red, size: 42),
+                const SizedBox(height: 10),
+                Text(
+                  'تعذر تحميل صفحة $pageNum، تأكد من اتصالك بالإنترنت',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.red, fontSize: 15),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$error',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.grey, fontSize: 11),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.teal),
+                  onPressed: () {
+                    setState(() {
+                      _pageSourceFallback[pageNum] = 0;
+                    });
+                  },
+                  icon: const Icon(Icons.refresh, color: Colors.white, size: 18),
+                  label: const Text('إعادة التحميل', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  // بناء صفحة الكتاب مع تأثير الطي ثلاثي الأبعاد وظل كعب المصحف
+  // بناء صفحة الكتاب: الفاتحة على اليمين وتكملة السور نحو اليسار
   Widget _buildBookPageView(int itemIndex, bool isSpreadMode) {
     final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
 
     final double delta = itemIndex - _pageOffset;
     final double clampedDelta = delta.clamp(-1.0, 1.0);
-    // زاوية الطي متوافقة مع التقليب من اليسار إلى اليمين
-    final double rotationY = -clampedDelta * 0.45;
+    final double rotationY = clampedDelta * 0.45;
     final double shadowIntensity = (clampedDelta.abs() * 0.35).clamp(0.0, 0.35);
 
     Widget content;
 
     if (isSpreadMode) {
-      // في الوضع الأفقي: سورة الفاتحة (الصفحة الفردية) على اليمين والصفحة الزوجية على اليسار
+      // في الوضع الأفقي: الصفحة الفردية (الفاتحة = 1) على اليمين، والزوجية (البقرة = 2) على اليسار
       final int rightPage = (itemIndex * 2) + 1;
       final int leftPage = rightPage + 1;
 
@@ -1009,7 +995,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         ],
       );
     } else {
-      // في الوضع الطولي: سورة الفاتحة (صفحة 1) تبدأ بظل الكعب على اليمين
       final int pageNum = itemIndex + 1;
       final bool isRightPage = pageNum % 2 != 0;
 
@@ -1040,7 +1025,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     }
 
     return Transform(
-      alignment: clampedDelta >= 0 ? Alignment.centerLeft : Alignment.centerRight,
+      alignment: clampedDelta >= 0 ? Alignment.centerRight : Alignment.centerLeft,
       transform: Matrix4.identity()
         ..setEntry(3, 2, 0.001)
         ..rotateY(rotationY),
@@ -1088,9 +1073,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
-          // سورة الفاتحة تبدأ من اليمين وتقليب الصفحات من اليسار إلى اليمين (LTR)
+          // القراءة بداية من الفاتحة من اليمين وتكملة السور نحو اليسار (RTL)
           Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: TextDirection.rtl,
             child: GestureDetector(
               onDoubleTapDown: (details) => _doubleTapDetails = details,
               onDoubleTap: _handleDoubleTap,
@@ -1109,13 +1094,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                       if (distance < 10.0) {
                         final tapX = event.position.dx;
                         final step = isSpreadMode ? 2 : 1;
-                        if (tapX > screenWidth * 0.78) {
-                          // النقر على اليمين: تقليب الصفحة للأمام
+                        if (tapX < screenWidth * 0.22) {
+                          // النقر على جهة اليسار: تكملة السور للأمام
                           if (_currentPage + step <= 604) {
                             _animateToPage(_currentPage + step, isSpreadMode: isSpreadMode);
                           }
-                        } else if (tapX < screenWidth * 0.22) {
-                          // النقر على اليسار: تقليب الصفحة للخلف
+                        } else if (tapX > screenWidth * 0.78) {
+                          // النقر على جهة اليمين: الرجوع للصفحة السابقة نحو الفاتحة
                           if (_currentPage - step >= 1) {
                             _animateToPage(_currentPage - step, isSpreadMode: isSpreadMode);
                           }
@@ -1138,6 +1123,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                             newPage <= 604) {
                           setState(() => _currentPage = newPage);
                           _saveCurrentPage(newPage);
+                          _precacheAdjacentPages(newPage);
                           if (_isPlaying) {
                             _playOrPausePageAudio(forcePlayPage: newPage);
                           }
@@ -1223,17 +1209,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                               fontSize: 14,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          if (_cachedPagesCount >= 604)
-                            const Icon(Icons.offline_pin, color: Colors.greenAccent, size: 18)
-                          else if (_cachedPagesCount > 0)
-                            Text(
-                              '$_cachedPagesCount/604',
-                              style: const TextStyle(
-                                color: Colors.amberAccent,
-                                fontSize: 11,
-                              ),
-                            ),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.wifi, color: Colors.greenAccent, size: 16),
                         ],
                       ),
                     ],
@@ -1242,7 +1219,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               ),
             ),
 
-          // الشريط السفلي مع شريط التمرير من اليسار (1) إلى اليمين (604)
+          // الشريط السفلي: شريط التمرير يبدأ من الفاتحة (1) على اليمين ويتقدم نحو اليسار (604)
           if (_showControls)
             Positioned(
               bottom: 0,
@@ -1259,7 +1236,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Directionality(
-                        textDirection: TextDirection.ltr,
+                        textDirection: TextDirection.rtl,
                         child: SizedBox(
                           height: 26,
                           child: SliderTheme(
