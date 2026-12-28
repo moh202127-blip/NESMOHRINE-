@@ -772,7 +772,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       imageUrl: _getWarshPageUrl(displayPage),
       width: double.infinity,
       height: isLandscape ? null : double.infinity,
-      fit: isLandscape ? BoxFit.fitWidth : BoxFit.fill,
+      fit: isLandscape ? BoxFit.fitWidth : BoxFit.contain,
       fadeInDuration: Duration.zero,
       placeholder: (context, url) => SizedBox(
         height: MediaQuery.of(context).size.height,
@@ -835,21 +835,23 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       width: double.infinity,
       height: double.infinity,
       color: bgColor,
-      child: ColorFiltered(
-        colorFilter: _isNightMode
-            ? const ColorFilter.matrix([
-                -1, 0, 0, 0, 255,
-                0, -1, 0, 0, 255,
-                0, 0, -1, 0, 255,
-                0, 0, 0, 1, 0,
-              ])
-            : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
-        child: isLandscape
-            ? SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: imageWidget,
-              )
-            : imageWidget,
+      child: SafeArea(
+        child: ColorFiltered(
+          colorFilter: _isNightMode
+              ? const ColorFilter.matrix([
+                  -1, 0, 0, 0, 255,
+                  0, -1, 0, 0, 255,
+                  0, 0, -1, 0, 255,
+                  0, 0, 0, 1, 0,
+                ])
+              : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
+          child: isLandscape
+              ? SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: imageWidget,
+                )
+              : Center(child: imageWidget),
+        ),
       ),
     );
   }
