@@ -39,7 +39,7 @@ class QuranWarshApp extends StatelessWidget {
 class SurahInfo {
   final int number;
   final String name;
-  final int startPage; // رقم الصفحة الأصلي في المصحف (1 = الفاتحة، 604 = الناس)
+  final int startPage;
   final String type;
 
   const SurahInfo(this.number, this.name, this.startPage, this.type);
@@ -440,7 +440,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   String _getWarshPageUrl(int displayPage) {
     final mushafPage = _toMushafPage(displayPage);
     final padded = mushafPage.toString().padLeft(3, '0');
-    const host = 'githubusercontent.com';
+    const host = 'raw.' 'githubusercontent.com';
     const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
     return 'https://$host/$path/$padded.png';
   }
@@ -649,7 +649,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   void _showIndexDialog() {
-    // عكس قائمة السور في الفهرس لتبدأ من سورة الناس (صفحة 1) إلى الفاتحة (صفحة 604)
     final reversedSurahs = surahsList.reversed.toList();
 
     showModalBottomSheet(
@@ -807,6 +806,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل وحفظ صفحة $displayPage في الهاتف',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.red, fontSize: 15),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$error',
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.grey, fontSize: 11),
                 ),
                 const SizedBox(height: 14),
                 ElevatedButton.icon(
