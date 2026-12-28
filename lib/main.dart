@@ -53,7 +53,7 @@ class ReciterInfo {
   const ReciterInfo(this.name, this.riwayah, this.folder);
 }
 
-// قائمة أفضل 50 قارئاً وتلاوة
+// قائمة أفضل 50 قارئاً وتلاوة (مقسمة بالصفحات 001 إلى 604)
 const List<ReciterInfo> top50Reciters = [
   ReciterInfo('الشيخ ياسين الجزائري', 'ورش عن نافع', 'warsh/yassin_al_jazaery_64kbps'),
   ReciterInfo('الشيخ إبراهيم الدوسري', 'ورش عن نافع', 'warsh/warsh_ibrahim_aldosary_128kbps'),
@@ -107,7 +107,7 @@ const List<ReciterInfo> top50Reciters = [
   ReciterInfo('الشيخ خالد عبد الله القحطاني', 'حفص عن عاصم', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
 ];
 
-// فهرس السور الـ 114
+// فهرس السور الـ 114 مطابق لصفحات مصحف ورش (من الفاتحة 1 إلى الناس 604)
 const List<SurahInfo> surahsList = [
   SurahInfo(1, 'الفاتحة', 1, 'مكية'),
   SurahInfo(2, 'البقرة', 2, 'مدنية'),
@@ -237,7 +237,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   final TransformationController _transformationController = TransformationController();
   late final PageController _pageController;
 
-  // _currentPage يمثل رقم الصفحة المعروض حالياً (1 = سورة الناس، 604 = سورة الفاتحة)
+  // _currentPage يبدأ من 1 (سورة الفاتحة) إلى 604 (سورة الناس)
   int _currentPage = 1;
   bool _isNightMode = false;
   bool _showControls = true;
@@ -252,10 +252,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   int _selectedReciterIndex = 0;
   bool _isPlaying = false;
   bool _isAudioLoading = false;
-
-  // تحويل رقم الصفحة المعروض (1 = الناس) إلى رقم ملف المصحف الفعلي (604 = الناس) والعكس
-  int _toMushafPage(int displayPage) => (605 - displayPage).clamp(1, 604);
-  int _toDisplayPage(int mushafPage) => (605 - mushafPage).clamp(1, 604);
 
   @override
   void initState() {
@@ -314,9 +310,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
     _audioPlayer.onPlayerComplete.listen((_) {
       if (_currentPage < 604) {
-        final nextDisplayPage = _currentPage + 1;
-        _goToPage(nextDisplayPage);
-        _playOrPausePageAudio(forcePlayDisplayPage: nextDisplayPage);
+        final nextPage = _currentPage + 1;
+        _goToPage(nextPage);
+        _playOrPausePageAudio(forcePlayPage: nextPage);
       } else {
         setState(() => _isPlaying = false);
       }
@@ -325,8 +321,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   Future<void> _loadSavedData() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedPage = prefs.getInt('last_page_reversed') ?? 1;
-    final savedBookmark = prefs.getInt('bookmark_page_reversed') ?? 1;
+    final savedPage = prefs.getInt('last_page') ?? 1;
+    final savedBookmark = prefs.getInt('bookmark_page') ?? 1;
     final savedNight = prefs.getBool('night_mode') ?? false;
     final savedReciter = prefs.getInt('reciter_index') ?? 0;
 
@@ -352,28 +348,28 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
     final cacheManager = DefaultCacheManager();
 
-    final List<int> orderedDisplayPages = [];
+    final List<int> orderedPages = [];
     for (int offset = 0; offset < 604; offset++) {
       final forward = _currentPage + offset;
-      if (forward <= 604 && !orderedDisplayPages.contains(forward)) {
-        orderedDisplayPages.add(forward);
+      if (forward <= 604 && !orderedPages.contains(forward)) {
+        orderedPages.add(forward);
       }
       final backward = _currentPage - offset;
-      if (backward >= 1 && !orderedDisplayPages.contains(backward)) {
-        orderedDisplayPages.add(backward);
+      if (backward >= 1 && !orderedPages.contains(backward)) {
+        orderedPages.add(backward);
       }
     }
 
     int readyCount = 0;
     const int batchSize = 15;
 
-    for (int i = 0; i < orderedDisplayPages.length; i += batchSize) {
+    for (int i = 0; i < orderedPages.length; i += batchSize) {
       if (!mounted) break;
-      final batch = orderedDisplayPages.skip(i).take(batchSize).toList();
+      final batch = orderedPages.skip(i).take(batchSize).toList();
 
       await Future.wait(
-        batch.map((displayPage) async {
-          final url = _getWarshPageUrl(displayPage);
+        batch.map((pageNum) async {
+          final url = _getWarshPageUrl(pageNum);
           try {
             final existingFile = await cacheManager.getFileFromCache(url);
             if (existingFile != null) {
@@ -396,14 +392,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     _isAutoSyncRunning = false;
   }
 
-  Future<void> _saveCurrentPage(int displayPage) async {
+  Future<void> _saveCurrentPage(int page) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('last_page_reversed', displayPage);
+    await prefs.setInt('last_page', page);
   }
 
   Future<void> _saveBookmark() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('bookmark_page_reversed', _currentPage);
+    await prefs.setInt('bookmark_page', _currentPage);
     setState(() {
       _bookmarkedPage = _currentPage;
     });
@@ -425,9 +421,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     await prefs.setBool('night_mode', _isNightMode);
   }
 
-  void _goToPage(int targetDisplayPage) {
+  void _goToPage(int targetPage) {
     _resetZoom();
-    final validPage = targetDisplayPage.clamp(1, 604);
+    final validPage = targetPage.clamp(1, 604);
     setState(() {
       _currentPage = validPage;
     });
@@ -437,31 +433,29 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     _saveCurrentPage(validPage);
   }
 
-  String _getWarshPageUrl(int displayPage) {
-    final mushafPage = _toMushafPage(displayPage);
-    final padded = mushafPage.toString().padLeft(3, '0');
+  String _getWarshPageUrl(int pageNum) {
+    final padded = pageNum.toString().padLeft(3, '0');
     const host = 'raw.' 'githubusercontent.com';
     const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
     return 'https://$host/$path/$padded.png';
   }
 
-  String _getReciterAudioUrl(int displayPage) {
-    final mushafPage = _toMushafPage(displayPage);
-    final padded = mushafPage.toString().padLeft(3, '0');
+  String _getReciterAudioUrl(int pageNum) {
+    final padded = pageNum.toString().padLeft(3, '0');
     final folder = top50Reciters[_selectedReciterIndex].folder;
     const host = 'everyayah.com';
     return 'https://$host/data/$folder/PageMp3s/Page$padded.mp3';
   }
 
-  Future<void> _playOrPausePageAudio({int? forcePlayDisplayPage}) async {
+  Future<void> _playOrPausePageAudio({int? forcePlayPage}) async {
     if (_isAudioLoading) return;
 
-    if (forcePlayDisplayPage == null && _isPlaying) {
+    if (forcePlayPage == null && _isPlaying) {
       await _audioPlayer.pause();
       return;
     }
 
-    final pageToPlay = forcePlayDisplayPage ?? _currentPage;
+    final pageToPlay = forcePlayPage ?? _currentPage;
     setState(() => _isAudioLoading = true);
 
     try {
@@ -622,10 +616,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   String _getCurrentSurahName() {
-    final mushafPage = _toMushafPage(_currentPage);
     String name = surahsList.first.name;
     for (final surah in surahsList) {
-      if (mushafPage >= surah.startPage) {
+      if (_currentPage >= surah.startPage) {
         name = surah.name;
       } else {
         break;
@@ -635,17 +628,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   int _getCurrentJuz() {
-    final mushafPage = _toMushafPage(_currentPage);
-    if (mushafPage <= 21) return 1;
-    if (mushafPage >= 582) return 30;
-    return ((mushafPage - 2) ~/ 20) + 1;
+    if (_currentPage <= 21) return 1;
+    if (_currentPage >= 582) return 30;
+    return ((_currentPage - 2) ~/ 20) + 1;
   }
 
   int _getCurrentHizb() {
-    final mushafPage = _toMushafPage(_currentPage);
-    if (mushafPage <= 11) return 1;
-    if (mushafPage >= 592) return 60;
-    return ((mushafPage - 2) ~/ 10) + 1;
+    if (_currentPage <= 11) return 1;
+    if (_currentPage >= 592) return 60;
+    return ((_currentPage - 2) ~/ 10) + 1;
   }
 
   void _showIndexDialog() {
@@ -677,13 +668,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   Expanded(
                     child: TabBarView(
                       children: [
-                        // ترتيب السور يبدأ من الفاتحة (1) إلى الناس (114)
                         ListView.separated(
                           itemCount: surahsList.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (context, index) {
                             final surah = surahsList[index];
-                            final newDisplayPage = _toDisplayPage(surah.startPage);
                             return ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: Colors.teal.withOpacity(0.15),
@@ -711,7 +700,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                                 ),
                               ),
                               trailing: Text(
-                                'صفحة $newDisplayPage',
+                                'صفحة ${surah.startPage}',
                                 style: const TextStyle(
                                   color: Colors.teal,
                                   fontWeight: FontWeight.bold,
@@ -719,20 +708,19 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                               ),
                               onTap: () {
                                 Navigator.pop(context);
-                                _goToPage(newDisplayPage);
+                                _goToPage(surah.startPage);
                               },
                             );
                           },
                         ),
-                        // ترتيب الأحزاب يبدأ من الحزب 1 إلى الحزب 60
                         ListView.separated(
                           itemCount: 60,
                           separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (context, index) {
                             final hizbNum = index + 1;
-                            final originalPage =
-                                (hizbNum == 1) ? 1 : ((hizbNum - 1) * 10 + 2).clamp(1, 604);
-                            final newDisplayPage = _toDisplayPage(originalPage);
+                            final page = (hizbNum == 1)
+                                ? 1
+                                : ((hizbNum - 1) * 10 + 2).clamp(1, 604);
                             return ListTile(
                               leading: const Icon(Icons.bookmark_border, color: Colors.teal),
                               title: Text(
@@ -743,12 +731,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                                 ),
                               ),
                               trailing: Text(
-                                'صفحة $newDisplayPage',
+                                'صفحة $page',
                                 style: const TextStyle(color: Colors.teal),
                               ),
                               onTap: () {
                                 Navigator.pop(context);
-                                _goToPage(newDisplayPage);
+                                _goToPage(page);
                               },
                             );
                           },
@@ -765,11 +753,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     );
   }
 
-  Widget _buildSingleBookPage(int displayPage, bool isLandscape) {
+  Widget _buildSingleBookPage(int pageNum, bool isLandscape) {
     final bgColor = _isNightMode ? Colors.black : const Color(0xFFFFFBE6);
 
     final imageWidget = CachedNetworkImage(
-      imageUrl: _getWarshPageUrl(displayPage),
+      imageUrl: _getWarshPageUrl(pageNum),
       width: double.infinity,
       height: isLandscape ? null : double.infinity,
       fit: isLandscape ? BoxFit.fitWidth : BoxFit.contain,
@@ -783,7 +771,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               const CircularProgressIndicator(color: Colors.teal),
               const SizedBox(height: 12),
               Text(
-                'جاري تحميل وحفظ صفحة $displayPage...',
+                'جاري تحميل وحفظ صفحة $pageNum...',
                 style: TextStyle(
                   color: _isNightMode ? Colors.white70 : Colors.black87,
                 ),
@@ -803,7 +791,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 const Icon(Icons.wifi_off, color: Colors.red, size: 42),
                 const SizedBox(height: 10),
                 Text(
-                  'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل وحفظ صفحة $displayPage في الهاتف',
+                  'يرجى الاتصال بالإنترنت لمرة واحدة لتحميل وحفظ صفحة $pageNum في الهاتف',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.red, fontSize: 15),
                 ),
@@ -865,8 +853,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       backgroundColor: bgColor,
       body: Stack(
         children: [
+          // التصفح من اليسار إلى اليمين (LTR) بدءاً من سورة الفاتحة (صفحة 1)
           Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: TextDirection.ltr,
             child: GestureDetector(
               onDoubleTapDown: (details) => _doubleTapDetails = details,
               onDoubleTap: _handleDoubleTap,
@@ -893,14 +882,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                       controller: _pageController,
                       itemCount: 604,
                       onPageChanged: (index) {
-                        final newDisplayPage = index + 1;
-                        if (newDisplayPage != _currentPage &&
-                            newDisplayPage >= 1 &&
-                            newDisplayPage <= 604) {
-                          setState(() => _currentPage = newDisplayPage);
-                          _saveCurrentPage(newDisplayPage);
+                        final newPage = index + 1;
+                        if (newPage != _currentPage &&
+                            newPage >= 1 &&
+                            newPage <= 604) {
+                          setState(() => _currentPage = newPage);
+                          _saveCurrentPage(newPage);
                           if (_isPlaying) {
-                            _playOrPausePageAudio(forcePlayDisplayPage: newDisplayPage);
+                            _playOrPausePageAudio(forcePlayPage: newPage);
                           }
                         }
                       },
