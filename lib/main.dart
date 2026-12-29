@@ -473,22 +473,18 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   String _getMushafPageUrl(int pageNum) {
-    final padded = pageNum.toString().padLeft(3, '0');
-    final sourceLevel = _pageSourceFallback[pageNum] ?? 0;
+  final sourceLevel = _pageSourceFallback[pageNum] ?? 0;
 
-    if (sourceLevel == 0) {
-      const host = 'raw.' 'githubusercontent.com';
-      const path = 'QuranHub/quran-pages-images/main/ayat/warsh';
-      return 'https://$host/$path/$padded.png';
-    } else if (sourceLevel == 1) {
-      const host = 'cdn.' 'jsdelivr.net';
-      const path = 'gh/QuranHub/quran-pages-images@main/ayat/warsh';
-      return 'https://$host/$path/$padded.png';
-    } else {
-      const host = 'www.' 'everyayah.com';
-      return 'https://$host/data/quranpngs/$pageNum.png';
-    }
+  if (sourceLevel == 0) {
+    const host = 'www.' 'everyayah.com';
+    return 'https://$host/data/quranpngs/$pageNum.png';
+  } else {
+    final padded = pageNum.toString().padLeft(3, '0');
+    const host = 'cdn.' 'jsdelivr.net';
+    const path = 'gh/QuranHub/quran-pages-images@main/easyquran.com';
+    return 'https://$host/$path/$padded.png';
   }
+}
 
   String _getReciterAudioUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
