@@ -474,17 +474,19 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   String _getMushafPageUrl(int pageNum) {
   final sourceLevel = _pageSourceFallback[pageNum] ?? 0;
+  final padded = pageNum.toString().padLeft(3, '0');
 
   if (sourceLevel == 0) {
-    const host = 'www.' 'everyayah.com';
-    return 'https://$host/data/quranpngs/$pageNum.png';
+    // السيرفر الأول: صور PNG عالية الجودة من 001.png إلى 604.png
+    const host = 'raw.' 'githubusercontent.com';
+    return 'https://$host/GovarJabbar/Quran-PNG/master/$padded.png';
   } else {
-    final padded = pageNum.toString().padLeft(3, '0');
+    // السيرفر الاحتياطي الثاني: عبر شبكة jsDelivr السريعة لنفس الصور
     const host = 'cdn.' 'jsdelivr.net';
-    const path = 'gh/QuranHub/quran-pages-images@main/easyquran.com';
-    return 'https://$host/$path/$padded.png';
+    return 'https://$host/gh/GovarJabbar/Quran-PNG@master/$padded.png';
   }
 }
+
 
   String _getReciterAudioUrl(int pageNum) {
     final padded = pageNum.toString().padLeft(3, '0');
